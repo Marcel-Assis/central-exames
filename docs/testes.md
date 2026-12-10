@@ -4,3 +4,5 @@ Integração futura: cadastro simultâneo do mesmo CPF; pets homônimos; CPF for
 Critérios: testes de regras, API, políticas RLS/Storage, fluxo E2E e acessibilidade antes de produção. Ver docs/execucao.md para verificações efetivamente executadas.
 
 Lote 1B: testes adicionados para criação múltipla, novo tutor, vínculo cruzado, CPFs de demonstração, busca, exame não realizado e transições de laudo. Comando: `npm run verificar` (Node + TypeScript + Vite). Verificar resultado de CI antes de declarar aprovado.
+
+Validação do commit 7b8e1b2 — GitHub Actions run 48462927363: 12/12 testes Node aprovados, TypeScript e build Vite aprovados (JS 65,91 kB gzip, CSS 1,43 kB gzip). npm install reportou 2 vulnerabilidades (1 baixa, 1 alta); identificar e corrigir, fixar lockfile e migrar workflow para npm ci. Testes de navegador e segurança de integração ainda pendentes. Não implantar antes de resolver pendências. https://github.com/Marcel-Assis/central-exames/actions/runs/48462927363
