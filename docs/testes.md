@@ -8,3 +8,5 @@ Lote 1B: testes adicionados para criação múltipla, novo tutor, vínculo cruza
 Validação do commit 7b8e1b2 — GitHub Actions run 48462927363: 12/12 testes Node aprovados, TypeScript e build Vite aprovados (JS 65,91 kB gzip, CSS 1,43 kB gzip). npm install reportou 2 vulnerabilidades (1 baixa, 1 alta); identificar e corrigir, fixar lockfile e migrar workflow para npm ci. Testes de navegador e segurança de integração ainda pendentes. Não implantar antes de resolver pendências. https://github.com/Marcel-Assis/central-exames/actions/runs/48462927363
 
 Lote 1C: E2E de lançamento múltiplo entre perfis, publicação/substituição/remoção, busca homônimos, isolamento de visualização demo e ausência de rolagem horizontal. Executar após build com `npm run test:e2e` e Chromium instalado. Não comprova RLS, autenticação real ou sincronização multiusuário.
+
+Run 48463392232: 6/8 E2E, duas falhas na localização do campo Pet; corrigido nome acessível no formulário e portal. Nova execução necessária.

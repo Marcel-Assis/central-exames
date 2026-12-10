@@ -17,15 +17,9 @@ jobs:
         with:
           node-version: '22'
       - name: Instalar dependências
-        run: |
-          if test -f package-lock.json; then
-            npm ci --ignore-scripts --no-audit
-          else
-            npm install --ignore-scripts --no-audit
-            node -e 'console.log("LOCKFILE_JSON="+JSON.stringify(require("./package-lock.json")))'
-          fi
+        run: npm ci --ignore-scripts --no-audit
       - name: Auditoria de dependências
         run: npm run audit
       - run: npm run verificar
-      - run: npx --no-install playwright install --with-deps chromium
+      - run: npx --no-install playwright install --with-deps --only-shell chromium
       - run: npm run test:e2e
