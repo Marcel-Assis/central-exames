@@ -22,3 +22,5 @@ Validação final 3B — commit b00fcb5, run 48469393626: 24/24 testes unitário
 Lote 3C: testes de prioridade, agrupamento, contagem, acompanhamento interno, integridade de prazo/estado, rejeições; E2E de fila múltipla, agrupamento e acompanhamento não exibido no portal. Confirmar resultado do CI.
 
 3C aprovado: 30 unitários e 18 E2E. 4A: testes de PDF falso/vazio/tamanho, documento obrigatório, correções justificadas, isolamento da consulta demonstrativa, revogação de versão e nome de download. E2E inclui anexação e download. Não comprova segurança de armazenamento nem funcionamento do compartilhamento em dispositivo real.
+
+Validação final 4A — commit 2ddd1cd, run 48474360703: testes unitários e E2E aprovados, TypeScript/build aprovados, auditoria aprovada. O fluxo de anexação, retirada justificada, substituição e download foi validado no navegador demonstrativo. Compartilhamento nativo em dispositivos reais, visualizador PDF em dispositivos reais e validação de segurança no servidor permanecem pendentes. Próximo: portal tutor, acesso demonstrativo e administração; Supabase adiado. https://github.com/Marcel-Assis/central-exames/actions/runs/48474360703
