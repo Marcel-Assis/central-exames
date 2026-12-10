@@ -36,3 +36,5 @@ Validação final 5A — commit 2e725c8, run 48475168868: testes unitários, E2E
 6B: 27/28 E2E, falha de largura 320px Chromium; correção CSS em 6C, novo CI necessário. 6C: testes de responsabilidades distintas, CPF de login, cartão demonstrativo e regressão de largura. Roteiro manual em homologacao.md ainda não executado com usuários.
 
 6C aprovado: 47 unitários e 30 E2E. 6D: transições, bloqueios, prazo independente, publicação direta, retirada, filtros e revisão do portal. CI pendente.
+
+6D aprovado: 50 unitários e 32 E2E. 6E acrescenta jornada no HTML autônomo, download, verificação de ausência de HTTP e erros de página, mostrar senha, capturas reais desktop/mobile e checagem de largura; CI pendente.

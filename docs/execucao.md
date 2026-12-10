@@ -76,3 +76,8 @@ Etapa operacional separada da urgência: solicitado, aguardando realização, pr
 Revisão 6D: filtros avançados ativos permanecem visíveis ao retornar da prévia administrativa do tutor, evitando ocultar a seleção de etapa/período. CI pendente.
 
 Runs 48523387502 e 48523458117: 50 testes unitários aprovados na primeira execução, compilação bloqueada por fechamento JSX ausente no indicador de etapa; corrigido. Revalidar compilação e E2E.
+
+Validação final 6D — run 48523584231: 50/50 unitários, 32/32 E2E, build aprovado, npm audit sem vulnerabilidades detectadas. Ciclo operacional concluído na demo.
+
+## Lote 6E — demonstração autônoma e evidência visual
+Empacotador gera HTML único a partir do build Vite, com JS/CSS incorporados, CSP sem conexões externas, instruções e SHA256. Sem dependências novas; arquivos gerados ignorados no Git. CI testa o HTML via file://, fluxo médico/recepção/tutor/admin, download, ausência de erros de página/requisições HTTP e captura de nove telas por projeto desktop/mobile. Artefatos de download após testes, retenção 30 dias, sem deploy. Correção Mostrar senha nos campos de login/confirmação e reset da visibilidade na ativação. CI pendente; capturas ainda não inspecionadas manualmente. Próximo: abrir pacote, inspecionar capturas e homologar com Marcel/dados fictícios.

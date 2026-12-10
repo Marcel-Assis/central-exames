@@ -33,3 +33,5 @@
 - D20 técnica: solicitante/executor opcionais quando desconhecidos; médico logado preenche solicitante por padrão, recepção não presume autoria; responsável pelo laudo separado, ator de registro preservado. Cartão imprimível sem endereço inventado, marcado como não distribuível até URL e acesso seguro. Homologação de requisitos separa demonstração de produção.
 
 - D21 técnica: etapa operacional independente da urgência calculada. Solicitado -> espera opcional -> processamento; revisão opcional com retorno motivado; publicação direta após realização para minimizar cliques; retirada retorna revisão. Cancelamento terminal. Motivo obrigatório na mudança manual de etapa. Prazo não muda em mudança de etapa. Sem exigir atualização manual de cada exame quando laudo já estiver pronto.
+
+- D22 técnica: demo distribuível em HTML autônomo gerado do mesmo build e testado via file://. Não implantar publicamente, não persistir dados, não usar informações reais; artefatos do CI expiram em 30 dias. Evidência visual automatizada não substitui inspeção humana ou teste em dispositivos físicos.

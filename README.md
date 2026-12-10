@@ -22,3 +22,6 @@ Abra o endereço local mostrado pelo Vite. Alterne Médico, Recepção, Tutor e 
 [AGENTS](AGENTS.md) · [Execução](docs/execucao.md) · [Requisitos](docs/requisitos.md) · [Homologação](docs/homologacao.md) · [Regras](docs/regras-de-negocio.md) · [UX](docs/ux.md) · [Arquitetura](docs/arquitetura.md) · [Modelo de dados](docs/modelo-dados.md) · [Segurança](docs/seguranca.md) · [Decisões](docs/decisoes.md) · [Roadmap](docs/roadmap.md) · [Testes](docs/testes.md).
 
 Repositório público: nunca publicar dados de tutores, PDFs reais, segredos ou backups. A aplicação real não está implantada.
+
+## Demonstração sem instalação
+Depois de um CI aprovado, baixe `central-exames-demonstracao` na seção Artifacts da execução do GitHub Actions (login GitHub, validade de 30 dias). Extraia o ZIP e abra `Central-de-Exames.html` no Chrome/Edge. Para gerar localmente: `npm ci` e `npm run demo:build`. O teste E2E empacota o build existente antes de rodar. Nenhuma publicação ou servidor externo. Capturas reais da execução ficam no artefato `central-exames-capturas`. Apenas dados fictícios; recarregar perde tudo.
