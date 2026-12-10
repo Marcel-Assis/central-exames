@@ -33,3 +33,5 @@ Lote 3C: painel de recepção e histórico demonstrativo implementados, aguarda 
 3C validado. Lote 4A: PDF em memória implementado; CI pendente. Próximo portal e acesso demonstrativo. Banco, storage privado e sincronização real seguem adiados.
 
 Validação final 4A — commit 2ddd1cd, run 48474360703: testes unitários e E2E aprovados, TypeScript/build aprovados, auditoria aprovada. O fluxo de anexação, retirada justificada, substituição e download foi validado no navegador demonstrativo. Compartilhamento nativo em dispositivos reais, visualizador PDF em dispositivos reais e validação de segurança no servidor permanecem pendentes. Próximo: portal tutor, acesso demonstrativo e administração; Supabase adiado. https://github.com/Marcel-Assis/central-exames/actions/runs/48474360703
+
+5A: portal e acesso demonstrativo implementados, aguarda CI. Próximo administração/configurações e UX. Autenticação real, armazenamento remoto e sincronização adiados.

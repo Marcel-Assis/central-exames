@@ -15,7 +15,7 @@ test('médico registra múltiplos exames; recepção e tutor veem o resultado',a
  await expect(page.locator('.record')).toHaveCount(4);
  await expect(page.locator('.records')).not.toContainText('Carlos');
  await page.getByRole('button',{name:'Tutor',exact:true}).click();
- await page.getByRole('button',{name:/Maria Oliveira/}).click();
+ await page.getByText('Contas fictícias para testar').click();await page.getByRole('button',{name:/Maria Oliveira/}).click();await page.getByRole('button',{name:'Entrar',exact:true}).click();await page.getByLabel('Nova senha fictícia').fill('demo-teste123');await page.getByLabel('Confirmar senha fictícia').fill('demo-teste123');await page.getByRole('button',{name:'Criar senha e acessar'}).click();
  await page.getByLabel('Pet',{exact:true}).selectOption('p1');
  await expect(page.locator('.owner article')).toHaveCount(4);
 });
@@ -50,7 +50,7 @@ test('busca combinada distingue homônimos e tutor só vê sua conta fictícia',
  await expect(page.locator('.record')).toHaveCount(1);
  await expect(page.locator('.record')).toContainText('Ecocardiograma');
  await page.getByRole('button',{name:'Tutor',exact:true}).click();
- await page.getByRole('button',{name:/Carlos Santos/}).click();
+ await page.getByText('Contas fictícias para testar').click();await page.getByRole('button',{name:/Carlos Santos/}).click();await page.getByRole('button',{name:'Entrar',exact:true}).click();await page.getByLabel('Nova senha fictícia').fill('demo-teste123');await page.getByLabel('Confirmar senha fictícia').fill('demo-teste123');await page.getByRole('button',{name:'Criar senha e acessar'}).click();
  await expect(page.locator('.owner article')).toHaveCount(1);
  await expect(page.locator('.owner article')).toContainText('Ecocardiograma');
 });

@@ -23,3 +23,5 @@
 - D15 técnica: fila padrão Todos para manter busca histórica; prioridade por situação e prazo. Múltiplas pendências agrupadas pelo ID do tutor, não nome. Acompanhamento é ação interna explícita, sem integração de mensagens. Indicadores globais não variam com busca. Histórico não inclui ainda configurações/acessos e não equivale a auditoria de produção.
 
 - D16 técnica: PDFs fictícios em Blob em memória; limite 10 MB por arquivo e 50 MB por sessão (vigentes), sem persistência. Substituição atômica no estado local, retirada imediata da versão vigente, histórico de metadados sem bytes antigos. Prévia nativa e compartilhamento condicional, sem API externa. Validação superficial não garante segurança de PDF; produção exige validação no servidor e acesso autorizado.
+
+- D17 técnica: primeiro acesso exclusivamente fictício, senha demo- armazenada em memória para testar fluxo, sem reutilizar em produção. Sem recuperação real. Eventos de abertura de laudo e solicitação de download não provam leitura humana/entrega; consulta administrativa separada; nova versão reinicia indicadores.
