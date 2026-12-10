@@ -23,3 +23,5 @@ Lote 1C: lockfile versionado e seleção de pet corrigida; aguarda nova validaç
 Lote 3A: gestão de cadastros e exames em memória implementada; validar CI. Banco permanece adiado. Próximos: melhorias de velocidade do lançamento, catálogo configurável, PDFs demonstrativos.
 
 Validação final do lote 3A — commit 4e60c5b, GitHub Actions 48468873189: auditoria, testes unitários, TypeScript, build e E2E aprovados. Gestão de cadastros/exames validada em demonstração. Banco remoto permanece adiado. Próxima frente: lançamento médico mais rápido, catálogo e prazos configuráveis. https://github.com/Marcel-Assis/central-exames/actions/runs/48468873189
+
+Lote 3B: lançamento rápido e configurações demonstrativas implementados; CI a confirmar. Próximo: painel operacional e PDF demonstrativo, sem provisionamento externo.

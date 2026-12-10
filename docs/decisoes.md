@@ -17,3 +17,5 @@
 - D12 aprovada: adiar configuração do banco remoto; avançar com dados fictícios e abstração de persistência. Não criar recurso faturável nem alterar projetos existentes. Supabase continua candidato para integração posterior.
 
 - D13 técnica: adaptador de repositório de sessão em memória, sem localStorage nem CPF real. Alterações de cadastro preservam IDs; CPF e vínculo não são editáveis nessa entrega. Motivos obrigatórios em alteração de prazo, responsável e cancelamento.
+
+- D14 técnica: regra específica do responsável prevalece sobre tipo; prazo em dias úteis exclui sábados/domingos e datas sem expediente cadastradas, sem feriados automáticos. Capturar política no registro, não recalcular histórico. Favoritos não selecionam exames automaticamente; repetição de tipos exige ação, paciente sempre confirmado novamente. Permissões de configuração são demonstrativas.

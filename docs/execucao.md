@@ -28,3 +28,6 @@ Ficha unificada de tutor/pets, edição de nomes, espécie e raça, histórico d
 Revisão estática do lote 3A: corrigidos tipos opcionais de espécie/raça/eventos do pet e extraído Modal compartilhado para evitar dependência circular. CI a confirmar.
 
 Validação final do lote 3A — commit 4e60c5b, GitHub Actions 48468873189: auditoria, testes unitários, TypeScript, build e E2E aprovados. Gestão de cadastros/exames validada em demonstração. Banco remoto permanece adiado. Próxima frente: lançamento médico mais rápido, catálogo e prazos configuráveis. https://github.com/Marcel-Assis/central-exames/actions/runs/48468873189
+
+## Lote 3B — lançamento rápido, catálogo e prazos
+Favoritos por responsável, busca de tipos, repetição explícita de últimos tipos por perfil e salvar/lançar outro sem reutilizar paciente; catálogo editável com ativação/inativação, prazo padrão e exceção por responsável, feriados manuais, dias úteis/corridos. Política de prazo capturada no registro; exames agendados usam a política capturada quando realizados, alterações de catálogo não recalculam prazos. Configuração em memória; permissões reais, calendários oficiais, métricas de velocidade e banco permanecem pendentes. CI a confirmar.

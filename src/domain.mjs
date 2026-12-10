@@ -8,23 +8,23 @@ export function seed(today){
  const pets=[{id:'p1',tutorId:'t1',name:'Thor'},{id:'p2',tutorId:'t1',name:'Luna'},{id:'p3',tutorId:'t2',name:'Thor'}];
  const previous=new Date(today+'T12:00:00Z');previous.setUTCDate(previous.getUTCDate()-2);
  const exams=[{id:'EX-001',petId:'p1',typeId:'us',doctor:doctors[0],date:previous.toISOString().slice(0,10),due:previous.toISOString().slice(0,10),status:'pending',version:0,events:[]},{id:'EX-002',petId:'p1',typeId:'he',doctor:doctors[2],date:today,due:today,status:'pending',version:0,events:[]},{id:'EX-003',petId:'p2',typeId:'rx',doctor:doctors[1],date:today,due:today,status:'published',version:1,events:[]},{id:'EX-004',petId:'p3',typeId:'eco',doctor:doctors[1],date:today,due:deadline(today,3),status:'pending',version:0,events:[]}];
- return {tutors,pets,exams};
+ return {tutors,pets,exams:exams.map(e=>({...e,typeName:catalog.find(c=>c.id===e.typeId).name})),settings:{catalog:catalog.map(c=>({...c,business:false,active:true})),rules:[],favorites:{[doctors[0]]:['us','rx'],[doctors[1]]:['eco'],[doctors[2]]:['he','bio']},holidays:[]}};
 }
-export function joined(state){return state.exams.map(e=>{const pet=state.pets.find(p=>p.id===e.petId);const tutor=state.tutors.find(t=>t.id===pet.tutorId);return {...e,pet,tutor,type:catalog.find(c=>c.id===e.typeId)}})}
+export function joined(state){return state.exams.map(e=>{const pet=state.pets.find(p=>p.id===e.petId);const tutor=state.tutors.find(t=>t.id===pet.tutorId);return {...e,pet,tutor,type:{...state.settings.catalog.find(c=>c.id===e.typeId),name:e.typeName||state.settings.catalog.find(c=>c.id===e.typeId).name}}})}
 export function matches(row,filters,today){
  return normalize(row.tutor.name).includes(normalize(filters.tutor))&&normalize(row.pet.name).includes(normalize(filters.pet))&&(!filters.cpf||cpfDigits(row.tutor.cpf)===cpfDigits(filters.cpf))&&normalize(row.id).includes(normalize(filters.protocol))&&(!filters.doctor||row.doctor===filters.doctor)&&(!filters.status||urgency(row,today)===filters.status)&&(!filters.from||row.date>=filters.from)&&(!filters.to||row.date<=filters.to);
 }
 export function register(state,input,today){
  const cpf=cpfDigits(input.cpf);if(!validCpf(cpf)||!demoCpfs.includes(cpf))throw Error('Use um CPF de demonstração.');
  if(!doctors.includes(input.doctor))throw Error('Selecione o responsável.');
- if(!input.types.length||new Set(input.types).size!==input.types.length||input.types.some(id=>!catalog.some(c=>c.id===id)))throw Error('Selecione os exames.');
+ if(!input.types.length||new Set(input.types).size!==input.types.length||input.types.some(id=>!state.settings.catalog.some(c=>c.id===id&&c.active)))throw Error('Selecione os exames.');
  const tutors=[...state.tutors],pets=[...state.pets];let tutor=tutors.find(t=>t.cpf===cpf);
  if(!tutor){tutor={id:'t'+(tutors.length+1),cpf,name:input.tutorName.trim()};tutors.push(tutor)}
  let pet;
  if(input.petId){pet=pets.find(p=>p.id===input.petId&&p.tutorId===tutor.id);if(!pet)throw Error('Paciente não pertence ao tutor.')}
  else {const name=input.petName.trim();if(!name)throw Error('Informe o nome do pet.');pet={id:'p'+(pets.length+1),tutorId:tutor.id,name};pets.push(pet)}
- const exams=[...state.exams];for(const typeId of input.types){const c=catalog.find(c=>c.id===typeId);exams.push({id:'EX-'+String(exams.length+1).padStart(3,'0'),petId:pet.id,typeId,doctor:input.doctor,date:today,performedAt:input.realized?today:null,originalDue:input.realized?deadline(today,c.days):null,due:input.realized?deadline(today,c.days):null,status:'pending',version:0,events:[{action:'Registro',actor:input.actor}]})}
- return {tutors,pets,exams};
+ const exams=[...state.exams];for(const typeId of input.types){const c=state.settings.catalog.find(c=>c.id===typeId),policy=resolvePolicy(state,typeId,input.doctor);exams.push({typeName:c.name,policy,id:'EX-'+String(exams.length+1).padStart(3,'0'),petId:pet.id,typeId,doctor:input.doctor,date:today,performedAt:input.realized?today:null,originalDue:input.realized?calculateDue(today,policy):null,due:input.realized?calculateDue(today,policy):null,status:'pending',version:0,events:[{action:'Registro',actor:input.actor}]})}
+ return {...state,tutors,pets,exams};
 }
 export function changeReport(state,id,action,actor){
  const exam=state.exams.find(e=>e.id===id);if(!exam)throw Error('Exame não encontrado.');
@@ -54,7 +54,7 @@ export function changeExam(state,id,command,actor,today){
  if(command.kind==='perform'){
   if(exam.due)throw Error('Exame já realizado.');
   if(!isDate(command.date)||command.date<exam.date||command.date>today)throw Error('Data de realização inválida.');
-  const c=catalog.find(x=>x.id===exam.typeId),due=deadline(command.date,c.days);
+  const policy=exam.policy||resolvePolicy(state,exam.typeId,exam.doctor),due=calculateDue(command.date,policy);
   patch={performedAt:command.date,due,originalDue:due};event={action:'Realização confirmada',actor};
  }else if(command.kind==='reschedule'){
   if(!exam.due||!isDate(command.date)||command.date<(exam.performedAt||exam.date)||!command.reason.trim())throw Error('Informe um prazo válido e o motivo.');
@@ -67,4 +67,44 @@ export function changeExam(state,id,command,actor,today){
   patch={status:'cancelled'};event={action:'Exame cancelado',actor,reason:command.reason.trim()};
  }else throw Error('Operação inválida.');
  return {...state,exams:state.exams.map(e=>e.id===id?{...e,...patch,events:[...e.events,event]}:e)};
+}
+
+export function resolvePolicy(state,typeId,doctor){
+ const c=state.settings.catalog.find(x=>x.id===typeId);if(!c)throw Error('Tipo de exame inválido.');
+ const rule=state.settings.rules.find(r=>r.typeId===typeId&&r.doctor===doctor);
+ return {days:rule?.days??c.days,business:rule?.business??c.business,holidays:[...state.settings.holidays]};
+}
+export function calculateDue(start,policy){
+ if(!isDate(start)||!Number.isInteger(policy.days)||policy.days<0||policy.days>365)throw Error('Prazo inválido.');
+ if(!policy.business)return deadline(start,policy.days);
+ const date=new Date(start+'T12:00:00Z'),holidays=new Set(policy.holidays);let count=0;
+ while(count<policy.days){date.setUTCDate(date.getUTCDate()+1);if(![0,6].includes(date.getUTCDay())&&!holidays.has(date.toISOString().slice(0,10)))count++}
+ return date.toISOString().slice(0,10);
+}
+function validatePolicy(days,business){if(!Number.isInteger(days)||days<0||days>365||typeof business!=='boolean')throw Error('Prazo deve ser um inteiro de 0 a 365 dias.')}
+export function saveExamType(state,patch){
+ const name=patch.name.trim();validatePolicy(patch.days,patch.business);
+ if(!name||name.length>120||typeof patch.active!=='boolean')throw Error('Informe um nome válido.');
+ const entries=state.settings.catalog;
+ if(entries.some(c=>c.id!==patch.id&&normalize(c.name)===normalize(name)))throw Error('Já existe um exame com esse nome.');
+ if(patch.id&&!entries.some(c=>c.id===patch.id))throw Error('Tipo de exame não encontrado.');
+ const id=patch.id||'type-'+(entries.length+1);
+ const next={id,name,days:patch.days,business:patch.business,active:patch.active};
+ return {...state,settings:{...state.settings,catalog:patch.id?entries.map(c=>c.id===id?next:c):[...entries,next]}};
+}
+export function saveRule(state,rule){
+ if(!doctors.includes(rule.doctor)||!state.settings.catalog.some(c=>c.id===rule.typeId))throw Error('Regra inválida.');
+ validatePolicy(rule.days,rule.business);
+ const rules=state.settings.rules.filter(r=>r.typeId!==rule.typeId||r.doctor!==rule.doctor);
+ return {...state,settings:{...state.settings,rules:[...rules,{...rule}]}};
+}
+export function removeRule(state,typeId,doctor){return {...state,settings:{...state.settings,rules:state.settings.rules.filter(r=>r.typeId!==typeId||r.doctor!==doctor)}}}
+export function toggleFavorite(state,doctor,id){
+ if(!doctors.includes(doctor)||!state.settings.catalog.some(c=>c.id===id&&c.active))throw Error('Favorito inválido.');
+ const current=state.settings.favorites[doctor]||[];
+ return {...state,settings:{...state.settings,favorites:{...state.settings.favorites,[doctor]:current.includes(id)?current.filter(x=>x!==id):[...current,id]}}};
+}
+export function setHolidays(state,dates){
+ if(dates.some(d=>!isDate(d)))throw Error('Data de feriado inválida.');
+ return {...state,settings:{...state.settings,holidays:[...new Set(dates)].sort()}};
 }

@@ -1,8 +1,8 @@
 export type Tutor={id:string;cpf:string;name:string;events?:AuditEvent[]};
 export type Pet={id:string;tutorId:string;name:string;species?:string;breed?:string;events?:AuditEvent[]};
-export type Exam={id:string;petId:string;typeId:string;doctor:string;date:string;due:string|null;performedAt?:string|null;originalDue?:string|null;status:'pending'|'published'|'cancelled';version:number;events:AuditEvent[]};
-export type State={tutors:Tutor[];pets:Pet[];exams:Exam[]};
-export type ExamType={id:string;name:string;days:number};
+export type Exam={id:string;petId:string;typeId:string;typeName?:string;policy?:DeadlinePolicy;doctor:string;date:string;due:string|null;performedAt?:string|null;originalDue?:string|null;status:'pending'|'published'|'cancelled';version:number;events:AuditEvent[]};
+export type State={tutors:Tutor[];pets:Pet[];exams:Exam[];settings:Settings};
+export type ExamType={id:string;name:string;days:number;business?:boolean;active?:boolean};
 export type Row=Exam&{pet:Pet;tutor:Tutor;type:ExamType};
 export type Filters={tutor:string;pet:string;cpf:string;protocol:string;doctor:string;status:string;from?:string;to?:string};
 export type Input={cpf:string;tutorName:string;petId:string;petName:string;types:string[];doctor:string;realized:boolean;actor:string};
@@ -26,3 +26,15 @@ export function isDate(value:string):boolean;
 export function updateTutor(state:State,id:string,name:string,actor:string):State;
 export function updatePet(state:State,id:string,patch:{name:string;species:string;breed:string},actor:string):State;
 export function changeExam(state:State,id:string,command:ExamCommand,actor:string,today:string):State;
+
+export type DeadlinePolicy={days:number;business:boolean;holidays:string[]};
+export type CatalogItem={id:string;name:string;days:number;business:boolean;active:boolean};
+export type Rule={typeId:string;doctor:string;days:number;business:boolean};
+export type Settings={catalog:CatalogItem[];rules:Rule[];favorites:Record<string,string[]>;holidays:string[]};
+export function resolvePolicy(state:State,typeId:string,doctor:string):DeadlinePolicy;
+export function calculateDue(start:string,policy:DeadlinePolicy):string;
+export function saveExamType(state:State,patch:Omit<CatalogItem,'id'>&{id?:string}):State;
+export function saveRule(state:State,rule:Rule):State;
+export function removeRule(state:State,typeId:string,doctor:string):State;
+export function toggleFavorite(state:State,doctor:string,id:string):State;
+export function setHolidays(state:State,dates:string[]):State;
