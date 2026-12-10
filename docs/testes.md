@@ -20,3 +20,5 @@ Lote 3B: testes de feriados, precedência, snapshot de política, tipos inativos
 Validação final 3B — commit b00fcb5, run 48469393626: 24/24 testes unitários, 14/14 E2E, TypeScript/build aprovados e auditoria sem vulnerabilidades detectadas. Lote 3B validado em demonstração. Próximo: painel operacional da recepção e PDFs demonstrativos. Banco remoto adiado. https://github.com/Marcel-Assis/central-exames/actions/runs/48469393626
 
 Lote 3C: testes de prioridade, agrupamento, contagem, acompanhamento interno, integridade de prazo/estado, rejeições; E2E de fila múltipla, agrupamento e acompanhamento não exibido no portal. Confirmar resultado do CI.
+
+3C aprovado: 30 unitários e 18 E2E. 4A: testes de PDF falso/vazio/tamanho, documento obrigatório, correções justificadas, isolamento da consulta demonstrativa, revogação de versão e nome de download. E2E inclui anexação e download. Não comprova segurança de armazenamento nem funcionamento do compartilhamento em dispositivo real.

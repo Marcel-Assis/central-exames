@@ -1,6 +1,7 @@
+import type {PdfDocument} from './pdf.mjs';
 export type Tutor={id:string;cpf:string;name:string;events?:AuditEvent[]};
 export type Pet={id:string;tutorId:string;name:string;species?:string;breed?:string;events?:AuditEvent[]};
-export type Exam={id:string;petId:string;typeId:string;typeName?:string;policy?:DeadlinePolicy;doctor:string;date:string;due:string|null;performedAt?:string|null;originalDue?:string|null;status:'pending'|'published'|'cancelled';version:number;events:AuditEvent[]};
+export type Exam={id:string;petId:string;typeId:string;typeName?:string;policy?:DeadlinePolicy;doctor:string;date:string;due:string|null;performedAt?:string|null;originalDue?:string|null;status:'pending'|'published'|'cancelled';version:number;document?:PdfDocument;reportHistory?:ReportVersion[];events:AuditEvent[]};
 export type State={tutors:Tutor[];pets:Pet[];exams:Exam[];settings:Settings};
 export type ExamType={id:string;name:string;days:number;business?:boolean;active?:boolean};
 export type Row=Exam&{pet:Pet;tutor:Tutor;type:ExamType};
@@ -19,7 +20,7 @@ export function seed(today:string):State;
 export function joined(state:State):Row[];
 export function matches(row:Row,filters:Filters,today:string):boolean;
 export function register(state:State,input:Input,today:string):State;
-export function changeReport(state:State,id:string,action:ReportAction,actor:string):State;
+export function changeReport(state:State,id:string,action:ReportAction,actor:string,document?:PdfDocument,reason?:string):State;
 export type AuditEvent={action:string;actor:string;reason?:string;previous?:string;next?:string;at?:string;kind?:'followup'};
 export type ExamCommand={kind:'perform';date:string}|{kind:'reschedule';date:string;reason:string}|{kind:'assign';doctor:string;reason:string}|{kind:'cancel';reason:string};
 export function isDate(value:string):boolean;
@@ -38,3 +39,5 @@ export function saveRule(state:State,rule:Rule):State;
 export function removeRule(state:State,typeId:string,doctor:string):State;
 export function toggleFavorite(state:State,doctor:string,id:string):State;
 export function setHolidays(state:State,dates:string[]):State;
+
+export type ReportVersion={version:number;state:'published'|'withdrawn';name:string;bytes?:number;publishedAt?:string;withdrawnAt?:string};

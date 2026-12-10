@@ -1,3 +1,4 @@
+import {samplePdf,MAX_PDF_BYTES,MAX_SESSION_BYTES} from './pdf.mjs';
 import {normalize,cpfDigits,validCpf,deadline,urgency} from '../prototype/core.mjs';
 export {normalize,cpfDigits,validCpf,deadline,urgency};
 export const catalog=[{id:'us',name:'Ultrassonografia abdominal',days:2},{id:'he',name:'Hemograma completo',days:1},{id:'bio',name:'Perfil bioquímico',days:2},{id:'rx',name:'Radiografia',days:1},{id:'eco',name:'Ecocardiograma',days:3}];
@@ -8,7 +9,7 @@ export function seed(today){
  const pets=[{id:'p1',tutorId:'t1',name:'Thor'},{id:'p2',tutorId:'t1',name:'Luna'},{id:'p3',tutorId:'t2',name:'Thor'}];
  const previous=new Date(today+'T12:00:00Z');previous.setUTCDate(previous.getUTCDate()-2);
  const exams=[{id:'EX-001',petId:'p1',typeId:'us',doctor:doctors[0],date:previous.toISOString().slice(0,10),due:previous.toISOString().slice(0,10),status:'pending',version:0,events:[]},{id:'EX-002',petId:'p1',typeId:'he',doctor:doctors[2],date:today,due:today,status:'pending',version:0,events:[]},{id:'EX-003',petId:'p2',typeId:'rx',doctor:doctors[1],date:today,due:today,status:'published',version:1,events:[]},{id:'EX-004',petId:'p3',typeId:'eco',doctor:doctors[1],date:today,due:deadline(today,3),status:'pending',version:0,events:[]}];
- return {tutors,pets,exams:exams.map(e=>({...e,typeName:catalog.find(c=>c.id===e.typeId).name})),settings:{catalog:catalog.map(c=>({...c,business:false,active:true})),rules:[],favorites:{[doctors[0]]:['us','rx'],[doctors[1]]:['eco'],[doctors[2]]:['he','bio']},holidays:[]}};
+ return {tutors,pets,exams:exams.map(e=>({...e,typeName:catalog.find(c=>c.id===e.typeId).name,...(e.status==='published'?{document:samplePdf(e.id,e.version),reportHistory:[{version:e.version,state:'published',name:'exemplo-ficticio.pdf'}]}:{})})),settings:{catalog:catalog.map(c=>({...c,business:false,active:true})),rules:[],favorites:{[doctors[0]]:['us','rx'],[doctors[1]]:['eco'],[doctors[2]]:['he','bio']},holidays:[]}};
 }
 export function joined(state){return state.exams.map(e=>{const pet=state.pets.find(p=>p.id===e.petId);const tutor=state.tutors.find(t=>t.id===pet.tutorId);return {...e,pet,tutor,type:{...state.settings.catalog.find(c=>c.id===e.typeId),name:e.typeName||state.settings.catalog.find(c=>c.id===e.typeId).name}}})}
 export function matches(row,filters,today){
@@ -26,14 +27,23 @@ export function register(state,input,today){
  const exams=[...state.exams];for(const typeId of input.types){const c=state.settings.catalog.find(c=>c.id===typeId),policy=resolvePolicy(state,typeId,input.doctor);exams.push({typeName:c.name,policy,id:'EX-'+String(exams.length+1).padStart(3,'0'),petId:pet.id,typeId,doctor:input.doctor,date:today,performedAt:input.realized?today:null,originalDue:input.realized?calculateDue(today,policy):null,due:input.realized?calculateDue(today,policy):null,status:'pending',version:0,events:[{action:'Registro',actor:input.actor,at:new Date().toISOString()}]})}
  return {...state,tutors,pets,exams};
 }
-export function changeReport(state,id,action,actor){
+export function changeReport(state,id,action,actor,document,reason=''){
  const exam=state.exams.find(e=>e.id===id);if(!exam)throw Error('Exame não encontrado.');
+ if(!['remove','replace','publish'].includes(action))throw Error('Operação inválida.');
  if(action==='remove'&&exam.status!=='published')throw Error('Não há laudo publicado.');
  if(action==='replace'&&exam.status!=='published')throw Error('Não há laudo para substituir.');
- if(action==='publish'&&!exam.due)throw Error('Confirme a realização do exame antes de publicar.');
- if(action==='publish'&&exam.status!=='pending')throw Error('Exame não está pendente.');
- if(!['remove','replace','publish'].includes(action))throw Error('Operação inválida.');
- return {...state,exams:state.exams.map(e=>e.id!==id?e:{...e,status:action==='remove'?'pending':'published',version:e.version+(action==='remove'?0:1),events:[...e.events,{action,actor,at:new Date().toISOString()}]})};
+ if(action==='publish'&&(!exam.due||exam.status!=='pending'))throw Error('Exame ainda não está pronto para publicação.');
+ if(!actor.trim())throw Error('Identifique o responsável pela operação.');
+ if(action!=='publish'&&(!reason.trim()||reason.trim().length>240))throw Error('Informe o motivo da correção.');
+ if(action!=='remove'){
+  if(!(document?.blob instanceof Blob)||document.blob.type!=='application/pdf'||!document.blob.size||document.blob.size>MAX_PDF_BYTES||!document.name)throw Error('Anexe um PDF válido.');
+  const total=state.exams.filter(e=>e.id!==id).reduce((s,e)=>s+(e.document?.blob.size||0),0)+document.blob.size;
+  if(total>MAX_SESSION_BYTES)throw Error('Limite de documentos da sessão atingido.');
+ }
+ const at=new Date().toISOString(),history=(exam.reportHistory||[]).map(v=>v.state==='published'?{...v,state:'withdrawn',withdrawnAt:at}:v);
+ const version=exam.version+(action==='remove'?0:1);
+ if(action!=='remove')history.push({version,state:'published',name:document.name,bytes:document.blob.size,publishedAt:at});
+ return {...state,exams:state.exams.map(e=>e.id!==id?e:{...e,status:action==='remove'?'pending':'published',version,document:action==='remove'?undefined:document,reportHistory:history,events:[...e.events,{action,actor,at,...(reason.trim()?{reason:reason.trim()}:{}),next:'v'+version}]})};
 }
 export function isDate(value){if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const d=new Date(value+'T12:00:00Z');return !Number.isNaN(+d)&&d.toISOString().slice(0,10)===value}
 export function updateTutor(state,id,name,actor){

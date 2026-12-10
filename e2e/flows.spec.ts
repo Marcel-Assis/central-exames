@@ -27,10 +27,10 @@ test('recepção publica, substitui e remove sem mudar prazo; portal acompanha',
  await row.getByRole('button',{name:'Anexar laudo'}).click();
  let d=page.getByRole('dialog');
  await expect(d.getByRole('button',{name:'Confirmar simulação'})).toBeDisabled();
- await d.getByRole('checkbox').check();await d.getByRole('button',{name:'Confirmar simulação'}).click();
+ await d.getByRole('button',{name:'Usar PDF fictício'}).click();await d.getByRole('checkbox').check();await d.getByRole('button',{name:'Confirmar simulação'}).click();
  await expect(row.locator('.status')).toHaveText('Disponível');
  await row.getByRole('button',{name:'Substituir'}).click();
- d=page.getByRole('dialog');await d.getByRole('checkbox').check();await d.getByRole('button',{name:'Confirmar simulação'}).click();
+ d=page.getByRole('dialog');await d.getByRole('button',{name:'Usar PDF fictício'}).click();await d.getByLabel('Motivo da correção').fill('Correção de teste');await d.getByRole('checkbox').check();await d.getByRole('button',{name:'Confirmar simulação'}).click();
  await row.getByRole('button',{name:'Ver como tutor'}).click();
  await expect(page.locator('.owner')).toContainText('Laudo versão 2');
  await page.getByRole('button',{name:'Voltar',exact:true}).click();

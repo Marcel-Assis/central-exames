@@ -29,3 +29,5 @@ Lote 3B: lançamento rápido e configurações demonstrativas implementados; CI 
 Validação final 3B — commit b00fcb5, run 48469393626: 24/24 testes unitários, 14/14 E2E, TypeScript/build aprovados e auditoria sem vulnerabilidades detectadas. Lote 3B validado em demonstração. Próximo: painel operacional da recepção e PDFs demonstrativos. Banco remoto adiado. https://github.com/Marcel-Assis/central-exames/actions/runs/48469393626
 
 Lote 3C: painel de recepção e histórico demonstrativo implementados, aguarda CI. Próximo: PDF demonstrativo, portal e validações; banco permanece adiado.
+
+3C validado. Lote 4A: PDF em memória implementado; CI pendente. Próximo portal e acesso demonstrativo. Banco, storage privado e sincronização real seguem adiados.

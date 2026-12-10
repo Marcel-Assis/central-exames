@@ -36,3 +36,8 @@ Validação final 3B — commit b00fcb5, run 48469393626: 24/24 testes unitário
 
 ## Lote 3C — painel operacional da recepção
 Fila priorizada (atrasados, hoje, no prazo, aguardando realização, disponíveis, cancelados), filtros rápidos de pendências/urgência/tutores com múltiplos exames em aberto, agrupamento por responsável (inclui laboratório demo) ou tutor, indicadores calculados antes da busca, registro interno de acompanhamento sem envio de mensagem nem mudança de prazo, histórico pesquisável de eventos de exame/cadastro e acompanhamentos. Novos eventos recebem timestamp; eventos antigos sem data são identificados como tal. Painel médico mantém fluxo existente. Sem persistência após recarga, sem autenticação real, sem trilha inviolável. CI pendente. Próximo: PDFs demonstrativos e portal do tutor.
+
+Validação 3C — run 48471299354: 30/30 unitários, 18/18 E2E, build aprovado, npm audit sem vulnerabilidades detectadas. Lote 3C concluído.
+
+## Lote 4A — PDF demonstrativo em memória
+Anexação local de PDF fictício, exemplo gerado sem dados clínicos, validação básica de extensão/tipo/tamanho/cabeçalho/EOF, prévia no visualizador nativo, confirmação de paciente, publicação, substituição e retirada com motivo; versões antigas mantêm metadados sem bytes. Download original com nome padronizado e compartilhamento de arquivo se suportado (fallback download). Limite 10 MB/arquivo e 50 MB de documentos vigentes na sessão. Nenhum upload remoto, autenticação real, antivírus, validação estrutural completa, revogação de cópias ou persistência. CI pendente. Próximo: portal do tutor, acesso demonstrativo e administração. Banco continua adiado.

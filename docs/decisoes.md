@@ -21,3 +21,5 @@
 - D14 técnica: regra específica do responsável prevalece sobre tipo; prazo em dias úteis exclui sábados/domingos e datas sem expediente cadastradas, sem feriados automáticos. Capturar política no registro, não recalcular histórico. Favoritos não selecionam exames automaticamente; repetição de tipos exige ação, paciente sempre confirmado novamente. Permissões de configuração são demonstrativas.
 
 - D15 técnica: fila padrão Todos para manter busca histórica; prioridade por situação e prazo. Múltiplas pendências agrupadas pelo ID do tutor, não nome. Acompanhamento é ação interna explícita, sem integração de mensagens. Indicadores globais não variam com busca. Histórico não inclui ainda configurações/acessos e não equivale a auditoria de produção.
+
+- D16 técnica: PDFs fictícios em Blob em memória; limite 10 MB por arquivo e 50 MB por sessão (vigentes), sem persistência. Substituição atômica no estado local, retirada imediata da versão vigente, histórico de metadados sem bytes antigos. Prévia nativa e compartilhamento condicional, sem API externa. Validação superficial não garante segurança de PDF; produção exige validação no servidor e acesso autorizado.
