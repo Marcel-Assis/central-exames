@@ -43,3 +43,5 @@ Validação final 5A — commit 2e725c8, run 48475168868: testes unitários, E2E
 6A validado. 6B refinamento operacional implementado; CI pendente. Revisão de lacunas e homologação demonstrativa a seguir. Banco/produção adiados.
 
 6C: revisão RF01–RF24 em homologacao.md, correções locais e cartão genérico; aguarda CI. Estados completos, teste manual, infraestrutura e gates de produção ainda pendentes.
+
+6C validado. 6D: etapas operacionais e filtros implementados; CI pendente. Próximo: inspeção visual e pacote de demonstração; banco continua adiado.

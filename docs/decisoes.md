@@ -31,3 +31,5 @@
 - D19 técnica: alertar repetição no mesmo dia do mesmo pet/tipo/responsável, permitir repetição intencional confirmada; não bloquear exames diferentes ou homônimos. Interface compacta e atalhos desktop sem ações destrutivas. Testar a 320px; não declarar conformidade WCAG sem auditoria.
 
 - D20 técnica: solicitante/executor opcionais quando desconhecidos; médico logado preenche solicitante por padrão, recepção não presume autoria; responsável pelo laudo separado, ator de registro preservado. Cartão imprimível sem endereço inventado, marcado como não distribuível até URL e acesso seguro. Homologação de requisitos separa demonstração de produção.
+
+- D21 técnica: etapa operacional independente da urgência calculada. Solicitado -> espera opcional -> processamento; revisão opcional com retorno motivado; publicação direta após realização para minimizar cliques; retirada retorna revisão. Cancelamento terminal. Motivo obrigatório na mudança manual de etapa. Prazo não muda em mudança de etapa. Sem exigir atualização manual de cada exame quando laudo já estiver pronto.

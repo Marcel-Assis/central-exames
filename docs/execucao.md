@@ -67,3 +67,8 @@ Validação 6B — run 48476756730: unitários, build e auditoria passaram; 27/2
 
 ## Lote 6C — revisão de requisitos e homologação demonstrativa
 Matriz RF01–RF24 e roteiro manual em docs/homologacao.md. Separados solicitante médico, executor, responsável pelo laudo e ator de lançamento, campos opcionais quando não conhecidos; modelo de cartão imprimível marcado como não distribuível até definição de URL e autenticação segura. Validação de CPF no login alinhada ao lançamento. Correção CSS de 320px. README atualizado com execução reproduzível e limitações. CI a confirmar. Não há banco, implantação, teste físico do cartão ou homologação com usuários. Estados operacionais completos e outras lacunas constam na matriz. Próximo: fechar pendências locais, confirmar CI, disponibilizar demonstração local para teste fictício; integração externa somente após autorização.
+
+Validação 6C — run 48477251343: 47/47 unitários, 30/30 E2E, TypeScript/build aprovados, zero vulnerabilidades detectadas pelo npm. Regressão de largura 320px corrigida na execução.
+
+## Lote 6D — etapas operacionais
+Etapa operacional separada da urgência: solicitado, aguardando realização, processamento, revisão, disponível, cancelado. Novos não realizados começam solicitados; realização direta ou após confirmação de espera inicia prazo; processamento/revisão podem alternar mediante motivo, sem recalcular prazo. Publicação direta permitida após realização e conferência do PDF; retirada volta à revisão. Filtro por etapa, detalhes, histórico, portal e ficha atualizados. Estado agregado pending/published/cancelled mantido por compatibilidade dos indicadores. Sem integração remota. CI pendente. Próximo: inspeção visual renderizada, demonstração local e homologação com usuários fictícios.

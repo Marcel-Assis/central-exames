@@ -19,7 +19,7 @@ Revisão do código e dos requisitos; não é homologação clínica, de produç
 | RF14 | Retirada local | Revogação de autorização e tratamento de incidente |
 | RF15 | Metadados das versões | Retenção segura de versões anteriores e transação |
 | RF16 | Confirmação explícita de documento autorizado | Permissões servidor e processo clínico |
-| RF17 | Portal por pet e situação | Autenticação, sincronização, estados adicionais |
+| RF17 | Portal por pet e situação | Autenticação e sincronização |
 | RF18 | Download original; compartilhar condicional | Dispositivos reais e validação de PDF |
 | RF19 | Prévia administrativa separada | Autorização e auditoria servidor |
 | RF20 | Funcionários e permissões demo | Login individual, MFA, RLS/servidor |
@@ -38,4 +38,4 @@ Revisão do código e dos requisitos; não é homologação clínica, de produç
 7. Anotar falhas, tempo de cada tarefa e cliques; sem alegar ganhos antes de medir.
 
 ## Lacunas transversais
-Estados operacionais ainda simplificados (pendente com/sem prazo, publicado, cancelado); solicitado/processamento/revisão não são etapas independentes completas. Não há recuperação segura, RLS, upload remoto, sincronização, backups, gestão de incidentes, auditoria inviolável, autenticação real, isolamento de ambientes implantados ou avaliação LGPD pela clínica. Acessibilidade e teste em celulares reais continuam pendentes. Não implantar ou usar com dados reais. Nenhum endereço definitivo definido.
+6D: etapas solicitado, aguardando realização, processamento e revisão adicionadas ao estado agregado; publicação e cancelamento encerram a pendência. Urgência permanece independente. A implementação local aguarda CI; sincronização e regras transacionais do servidor continuam pendentes. Não há recuperação segura, RLS, upload remoto, sincronização, backups, gestão de incidentes, auditoria inviolável, autenticação real, isolamento de ambientes implantados ou avaliação LGPD pela clínica. Acessibilidade e teste em celulares reais continuam pendentes. Não implantar ou usar com dados reais. Nenhum endereço definitivo definido.

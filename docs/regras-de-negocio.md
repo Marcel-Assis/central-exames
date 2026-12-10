@@ -10,3 +10,5 @@
 - Alterações concorrentes usam versão/controle otimista; erro explicita conflito e recarrega registro. Realtime é sinal de atualização, não fonte de autorização.
 
 - No protótipo 6C, solicitante (médico), executor (profissional ou laboratório), responsável pelo laudo e ator de registro são distintos. Ausência de informação é explícita; não inferir autoria clínica. Atribuição do responsável não modifica os demais campos. Edição posterior dos papéis e IDs estáveis ficam pendentes.
+
+- 6D: etapa operacional e urgência são dimensões distintas. Solicitação pode ir para espera ou diretamente para realização; realização inicia processamento e prazo. Processamento/revisão alternam com motivo, sem mudar prazo. Publicação pode ocorrer diretamente após realização e conferência, sem clique obrigatório de revisão; retirada retorna revisão. Cancelado não pode avançar. Tutor vê etapa pública, não motivo interno.
