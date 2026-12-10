@@ -35,7 +35,7 @@ test('recepção publica, substitui e remove sem mudar prazo; portal acompanha',
  await expect(page.locator('.owner')).toContainText('Laudo versão 2');
  await page.getByRole('button',{name:'Voltar',exact:true}).click();
  await row.getByRole('button',{name:'Remover'}).click();
- d=page.getByRole('dialog');await d.getByRole('checkbox').check();await d.getByRole('button',{name:'Confirmar simulação'}).click();
+ d=page.getByRole('dialog');await d.getByLabel('Motivo da correção').fill('Retirada de teste');await d.getByRole('checkbox').check();await d.getByRole('button',{name:'Confirmar simulação'}).click();
  await expect(row.locator('.status')).toHaveText('Atrasado');
  await expect(row.locator('p.muted')).toHaveText(due);
  await row.getByRole('button',{name:'Ver como tutor'}).click();

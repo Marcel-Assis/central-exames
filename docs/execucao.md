@@ -41,3 +41,5 @@ Validação 3C — run 48471299354: 30/30 unitários, 18/18 E2E, build aprovado,
 
 ## Lote 4A — PDF demonstrativo em memória
 Anexação local de PDF fictício, exemplo gerado sem dados clínicos, validação básica de extensão/tipo/tamanho/cabeçalho/EOF, prévia no visualizador nativo, confirmação de paciente, publicação, substituição e retirada com motivo; versões antigas mantêm metadados sem bytes. Download original com nome padronizado e compartilhamento de arquivo se suportado (fallback download). Limite 10 MB/arquivo e 50 MB de documentos vigentes na sessão. Nenhum upload remoto, autenticação real, antivírus, validação estrutural completa, revogação de cópias ou persistência. CI pendente. Próximo: portal do tutor, acesso demonstrativo e administração. Banco continua adiado.
+
+Revisão de regressão: cenário anterior de retirada atualizado para preencher motivo obrigatório. Validar CI do commit corretivo.
