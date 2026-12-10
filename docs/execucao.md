@@ -31,3 +31,5 @@ Validação final do lote 3A — commit 4e60c5b, GitHub Actions 48468873189: aud
 
 ## Lote 3B — lançamento rápido, catálogo e prazos
 Favoritos por responsável, busca de tipos, repetição explícita de últimos tipos por perfil e salvar/lançar outro sem reutilizar paciente; catálogo editável com ativação/inativação, prazo padrão e exceção por responsável, feriados manuais, dias úteis/corridos. Política de prazo capturada no registro; exames agendados usam a política capturada quando realizados, alterações de catálogo não recalculam prazos. Configuração em memória; permissões reais, calendários oficiais, métricas de velocidade e banco permanecem pendentes. CI a confirmar.
+
+Validação final 3B — commit b00fcb5, run 48469393626: 24/24 testes unitários, 14/14 E2E, TypeScript/build aprovados e auditoria sem vulnerabilidades detectadas. Lote 3B validado em demonstração. Próximo: painel operacional da recepção e PDFs demonstrativos. Banco remoto adiado. https://github.com/Marcel-Assis/central-exames/actions/runs/48469393626

@@ -16,3 +16,5 @@ Lote 3A: testes de integridade de cadastros, datas, realização, prazo original
 Validação final do lote 3A — commit 4e60c5b, GitHub Actions 48468873189: auditoria, testes unitários, TypeScript, build e E2E aprovados. Gestão de cadastros/exames validada em demonstração. Banco remoto permanece adiado. Próxima frente: lançamento médico mais rápido, catálogo e prazos configuráveis. https://github.com/Marcel-Assis/central-exames/actions/runs/48468873189
 
 Lote 3B: testes de feriados, precedência, snapshot de política, tipos inativos, validação e favoritos; jornada E2E de prazo específico e lançamento consecutivo sem reaproveitar paciente.
+
+Validação final 3B — commit b00fcb5, run 48469393626: 24/24 testes unitários, 14/14 E2E, TypeScript/build aprovados e auditoria sem vulnerabilidades detectadas. Lote 3B validado em demonstração. Próximo: painel operacional da recepção e PDFs demonstrativos. Banco remoto adiado. https://github.com/Marcel-Assis/central-exames/actions/runs/48469393626
