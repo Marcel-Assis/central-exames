@@ -19,3 +19,5 @@
 - D13 técnica: adaptador de repositório de sessão em memória, sem localStorage nem CPF real. Alterações de cadastro preservam IDs; CPF e vínculo não são editáveis nessa entrega. Motivos obrigatórios em alteração de prazo, responsável e cancelamento.
 
 - D14 técnica: regra específica do responsável prevalece sobre tipo; prazo em dias úteis exclui sábados/domingos e datas sem expediente cadastradas, sem feriados automáticos. Capturar política no registro, não recalcular histórico. Favoritos não selecionam exames automaticamente; repetição de tipos exige ação, paciente sempre confirmado novamente. Permissões de configuração são demonstrativas.
+
+- D15 técnica: fila padrão Todos para manter busca histórica; prioridade por situação e prazo. Múltiplas pendências agrupadas pelo ID do tutor, não nome. Acompanhamento é ação interna explícita, sem integração de mensagens. Indicadores globais não variam com busca. Histórico não inclui ainda configurações/acessos e não equivale a auditoria de produção.

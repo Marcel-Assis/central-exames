@@ -1,0 +1,10 @@
+import type {Row,State,AuditEvent} from './domain.mjs';
+export type Queue='all'|'open'|'urgent'|'multiple';
+export type GroupMode='none'|'doctor'|'tutor';
+export function prioritize(rows:Row[],today:string):Row[];
+export function queueRows(rows:Row[],queue:Queue,today:string):Row[];
+export function groupRows(rows:Row[],mode:GroupMode,today:string):{id:string;label:string;rows:Row[]}[];
+export function operationalStats(rows:Row[],today:string):{open:number;urgent:number;tutors:number;multiple:number};
+export const outcomes:string[];
+export function recordFollowup(state:State,id:string,outcome:string,note:string,actor:string,at?:string):State;
+export function activity(state:State,query?:string):{id:string;reference:string;label:string;event:AuditEvent}[];

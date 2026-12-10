@@ -20,7 +20,7 @@ export function joined(state:State):Row[];
 export function matches(row:Row,filters:Filters,today:string):boolean;
 export function register(state:State,input:Input,today:string):State;
 export function changeReport(state:State,id:string,action:ReportAction,actor:string):State;
-export type AuditEvent={action:string;actor:string;reason?:string;previous?:string;next?:string};
+export type AuditEvent={action:string;actor:string;reason?:string;previous?:string;next?:string;at?:string;kind?:'followup'};
 export type ExamCommand={kind:'perform';date:string}|{kind:'reschedule';date:string;reason:string}|{kind:'assign';doctor:string;reason:string}|{kind:'cancel';reason:string};
 export function isDate(value:string):boolean;
 export function updateTutor(state:State,id:string,name:string,actor:string):State;

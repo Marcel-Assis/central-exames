@@ -18,3 +18,5 @@ Validação final do lote 3A — commit 4e60c5b, GitHub Actions 48468873189: aud
 Lote 3B: testes de feriados, precedência, snapshot de política, tipos inativos, validação e favoritos; jornada E2E de prazo específico e lançamento consecutivo sem reaproveitar paciente.
 
 Validação final 3B — commit b00fcb5, run 48469393626: 24/24 testes unitários, 14/14 E2E, TypeScript/build aprovados e auditoria sem vulnerabilidades detectadas. Lote 3B validado em demonstração. Próximo: painel operacional da recepção e PDFs demonstrativos. Banco remoto adiado. https://github.com/Marcel-Assis/central-exames/actions/runs/48469393626
+
+Lote 3C: testes de prioridade, agrupamento, contagem, acompanhamento interno, integridade de prazo/estado, rejeições; E2E de fila múltipla, agrupamento e acompanhamento não exibido no portal. Confirmar resultado do CI.

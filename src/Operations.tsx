@@ -1,0 +1,20 @@
+import {useState} from 'react';
+import type {FormEvent} from 'react';
+import {Modal} from './Modal';
+import {operationalStats,outcomes,activity} from './operations.mjs';
+import type {Queue,GroupMode} from './operations.mjs';
+import type {Row,State} from './domain.mjs';
+const time=(at?:string)=>at?new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}).format(new Date(at)):'Horário não registrado';
+export function QueueControls({rows,today,queue,group,onQueue,onGroup}:{rows:Row[];today:string;queue:Queue;group:GroupMode;onQueue:(q:Queue)=>void;onGroup:(g:GroupMode)=>void}){
+ const s=operationalStats(rows,today);
+ return <section className="panel queue-panel" aria-label="Fila operacional"><div className="row"><div><h2>Fila operacional</h2><p className="muted">{s.open} pendências · {s.tutors} tutores com exames pendentes</p></div><label>Agrupar por<select aria-label="Agrupar por" value={group} onChange={e=>onGroup(e.target.value as GroupMode)}><option value="none">Sem agrupamento</option><option value="doctor">Responsável / laboratório</option><option value="tutor">Tutor</option></select></label></div><div className="queue-options" role="group" aria-label="Filas">{([{id:'all',label:'Todos',count:rows.length},{id:'urgent',label:'Atrasados e hoje',count:s.urgent},{id:'open',label:'Pendências',count:s.open},{id:'multiple',label:'Tutores com múltiplas pendências',count:s.multiple}] as const).map(q=><button key={q.id} aria-pressed={queue===q.id} onClick={()=>onQueue(q.id)}>{q.label}<strong>{q.count}</strong></button>)}</div><p className="muted">Prioridade: atrasados, vencem hoje, no prazo, aguardando realização, disponíveis e cancelados. Os indicadores representam toda a fila, antes dos filtros de busca.</p></section>;
+}
+export function Followup({row,close,save}:{row:Row;close:()=>void;save:(outcome:string,note:string)=>void}){
+ const [outcome,setOutcome]=useState(outcomes[0]),[note,setNote]=useState(''),[error,setError]=useState('');
+ const submit=(e:FormEvent)=>{e.preventDefault();try{save(outcome,note);close()}catch(e){setError(e instanceof Error?e.message:'Falha ao registrar')}};
+ return <Modal title="Registrar acompanhamento" close={close}><p><strong>{row.pet.name} · {row.type.name}</strong></p><p className="muted">{row.id} · {row.tutor.name||'Tutor sem nome'}</p><p className="notice">Registra apenas uma ação interna. Não envia mensagem, não publica laudo e não altera o prazo. Use informações fictícias.</p><form onSubmit={submit}><label>Tipo de acompanhamento<select aria-label="Tipo de acompanhamento" value={outcome} onChange={e=>setOutcome(e.target.value)}>{outcomes.map(o=><option key={o}>{o}</option>)}</select></label><label>Observação<textarea required maxLength={300} rows={3} value={note} onChange={e=>setNote(e.target.value)}/></label>{error&&<p role="alert" className="error">{error}</p>}<button className="primary full" disabled={!note.trim()}>Registrar ação</button></form><h3>Acompanhamentos anteriores</h3>{row.events.filter(e=>e.kind==='followup').map((e,i)=><div className="subpanel" key={i}><strong>{e.action}</strong><p>{e.reason}</p><small>{e.actor} · {time(e.at)}</small></div>)}{!row.events.some(e=>e.kind==='followup')&&<p className="muted">Nenhum acompanhamento registrado.</p>}</Modal>;
+}
+export function Activity({state,close}:{state:State;close:()=>void}){
+ const [query,setQuery]=useState('');const entries=activity(state,query);
+ return <Modal title="Histórico de operações" close={close}><p className="muted">Registros de exames, cadastros e acompanhamentos desta sessão. Configurações de catálogo e acessos ainda não fazem parte deste histórico.</p><label>Buscar operações<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Protocolo, ação, ator ou motivo"/></label>{entries.map(e=><div className="subpanel" key={e.id}><strong>{e.event.action}</strong><p>{e.reference} · {e.label}</p>{e.event.reason&&<p>{e.event.reason}</p>}<small>{e.event.actor} · {time(e.event.at)}</small></div>)}{!entries.length&&<p className="empty">Nenhuma operação encontrada.</p>}</Modal>;
+}
