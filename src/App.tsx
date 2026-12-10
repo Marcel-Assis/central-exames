@@ -1,20 +1,16 @@
-import {useState,useEffect,useRef} from 'react';
-import type {FormEvent,ReactNode} from 'react';
+import {useState,useEffect} from 'react';
+import type {FormEvent} from 'react';
 import {joined,matches,register,changeReport,urgency,cpfDigits,catalog,doctors,demoCpfs,deadline,changeExam,updateTutor,updatePet} from './domain.mjs';
 import type {State,Row,Filters,Input,ReportAction,ExamCommand} from './domain.mjs';
 import {createDemoRepository} from './repository.mjs';
 import {TutorSheet,ExamDetails} from './Management';
+import {Modal} from './Modal';
 const repository=createDemoRepository();
 type Role='doctor'|'desk'|'owner';
 const localDate=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const fmt=(d:string|null)=>d?d.split('-').reverse().join('/'):'A definir';
 const empty:Filters={tutor:'',pet:'',cpf:'',protocol:'',doctor:'',status:'',from:'',to:''};
 const labels:Record<string,string>={late:'Atrasado',today:'Vence hoje',pending:'No prazo',waiting:'Aguardando realização',published:'Disponível',cancelled:'Cancelado'};
-export function Modal({title,close,children}:{title:string;close:()=>void;children:ReactNode}){
- const ref=useRef<HTMLDialogElement>(null);
- useEffect(()=>{const d=ref.current;d?.showModal();return()=>d?.close()},[]);
- return <dialog ref={ref} onCancel={e=>{e.preventDefault();close()}} aria-label={title}><div className="modal-head"><h2>{title}</h2><button className="quiet" onClick={close} aria-label="Fechar">×</button></div>{children}</dialog>;
-}
 function NewExam({state,role,today,close,save}:{state:State;role:Role;today:string;close:()=>void;save:(i:Input)=>void}){
  const [cpf,setCpf]=useState(''),[tutorName,setName]=useState(''),[petId,setPet]=useState(''),[petName,setPetName]=useState(''),[types,setTypes]=useState<string[]>([]),[doctor,setDoctor]=useState(doctors[0]),[realized,setRealized]=useState(true),[error,setError]=useState('');
  const tutor=state.tutors.find(t=>t.cpf===cpfDigits(cpf)),valid=demoCpfs.includes(cpfDigits(cpf)),pets=state.pets.filter(p=>p.tutorId===tutor?.id);

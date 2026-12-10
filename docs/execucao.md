@@ -24,3 +24,5 @@ O Supabase informou limite de dois projetos gratuitos ativos; a criação de cen
 
 ## Lote 3A — gestão de cadastros e exames (demo)
 Ficha unificada de tutor/pets, edição de nomes, espécie e raça, histórico de exames, filtro por período, confirmação de realização, alteração de prazo/responsável com motivo, cancelamento, histórico interno e bloqueio de publicação antes da realização. Adaptador de repositório em memória com cópias defensivas; não persiste após recarga nem entre dispositivos. Sem Supabase. Testes unitários e E2E adicionados, CI ainda a confirmar. Próximo: concluir validação e ampliar fluxo de lançamento, catálogo/prazos e ficha; depois PDFs demonstrativos. Não usar dados reais.
+
+Revisão estática do lote 3A: corrigidos tipos opcionais de espécie/raça/eventos do pet e extraído Modal compartilhado para evitar dependência circular. CI a confirmar.

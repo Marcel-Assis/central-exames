@@ -1,5 +1,5 @@
 export type Tutor={id:string;cpf:string;name:string;events?:AuditEvent[]};
-export type Pet={id:string;tutorId:string;name:string};
+export type Pet={id:string;tutorId:string;name:string;species?:string;breed?:string;events?:AuditEvent[]};
 export type Exam={id:string;petId:string;typeId:string;doctor:string;date:string;due:string|null;performedAt?:string|null;originalDue?:string|null;status:'pending'|'published'|'cancelled';version:number;events:AuditEvent[]};
 export type State={tutors:Tutor[];pets:Pet[];exams:Exam[]};
 export type ExamType={id:string;name:string;days:number};

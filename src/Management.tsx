@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import type {FormEvent} from 'react';
-import {Modal} from './App';
+import {Modal} from './Modal';
 import {joined,doctors} from './domain.mjs';
 import type {State,Row,ExamCommand} from './domain.mjs';
 type Patch={name:string;species:string;breed:string};
