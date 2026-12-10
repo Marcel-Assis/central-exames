@@ -16,3 +16,5 @@ Validação a7a7a96, run 48463392232: auditoria passou, 12 testes unitários e b
 
 ## Lote 2A — preparação de dados
 Modelo relacional e invariantes documentados em docs/modelo-dados.md, incluindo isolamento por clínica, vínculo tutor/pet, permissões, versões, idempotência e auditoria. Consultados projetos existentes: não existe projeto dedicado. Nenhum recurso criado, nenhum SQL aplicado. Próximo: confirmar resultado do CI 48464755022; confirmar organização/custo antes de provisionar projeto isolado; implementar e testar migrações e RLS. Não confundir modelo com banco executado.
+
+Validação final 1C — commit e62efe1, run 48464755022: npm ci, auditoria, testes unitários, TypeScript, build e oito cenários E2E (desktop/mobile) aprovados. Lockfile versionado. Lote 1C encerrado. Lote 2A especificado; aguarda projeto de desenvolvimento exclusivo, organização/custo e migrações. https://github.com/Marcel-Assis/central-exames/actions/runs/48464755022
