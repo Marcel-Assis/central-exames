@@ -8,3 +8,5 @@
 6. Gestão de permissões, indicadores, acessibilidade e piloto fictício.
 7. Resolver prova de identidade/recuperação, revisar segurança e privacidade, testar restauração, autorização clínica e implantação. Sem dados reais antes dos gates.
 Depois: laboratório, logística, e-mail, notificações e integrações conforme retorno do piloto.
+
+Atualização 1B: scaffold e fluxos iniciais implementados; validação CI, lockfile e teste visual continuam abertos.

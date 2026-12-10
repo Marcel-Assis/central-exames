@@ -7,3 +7,5 @@
 - D06 proposta: React/TypeScript + Supabase + Cloudflare, projeto independente.
 - D07 pendente: prova de identidade e recuperação reais, domínio, prazos e permissões finais, calendário, retenção.
 - D08 técnica: protótipo HTML/CSS/JS sem dependências antes do scaffold React; dados fictícios apenas em memória. Repositório encontrado público; não alterar visibilidade sem pedido.
+
+- D09 técnica: React/TS com Vite e CSS próprio, sem biblioteca de componentes ou roteador nesta fase. Protótipo legado preservado. Dados estritamente fictícios, seleção de conta demo em vez de autenticação simulada enganosa.

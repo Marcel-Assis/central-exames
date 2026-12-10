@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {seed,joined,matches,register,changeReport,demoCpfs,doctors} from '../src/domain.mjs';
+const today='2026-12-10',base=()=>seed(today),input={cpf:demoCpfs[0],tutorName:'',petId:'p1',petName:'',types:['us','he'],doctor:doctors[0],realized:true,actor:'Recepção'};
+test('multiple exams preserve tutor and pet',()=>{const s=register(base(),input,today);assert.equal(s.exams.length,6);assert.equal(s.tutors.length,2);assert.equal(s.pets.length,3);assert.equal(s.exams[4].due,'2026-12-12');assert.equal(s.exams[5].due,'2026-12-11')});
+test('new tutor and pet without name',()=>{const s=register(base(),{...input,cpf:demoCpfs[2],petId:'',petName:'Mel'},today);assert.equal(s.tutors.length,3);assert.equal(s.tutors[2].name,'');assert.equal(s.pets[3].tutorId,s.tutors[2].id)});
+test('reject cross-tutor pet',()=>assert.throws(()=>register(base(),{...input,cpf:demoCpfs[1]},today)));
+test('reject non-demo CPF and duplicated exam selection',()=>{assert.throws(()=>register(base(),{...input,cpf:'00000000000'},today));assert.throws(()=>register(base(),{...input,types:['us','us']},today))});
+test('crossed search identifies correct Thor',()=>{const rows=joined(base()).filter(r=>matches(r,{tutor:'maria',pet:'thor',cpf:'',protocol:'',doctor:'',status:''},today));assert.equal(rows.length,2);assert.ok(rows.every(r=>r.tutor.id==='t1'))});
+test('unrealized exam has no due date',()=>assert.equal(register(base(),{...input,realized:false},today).exams[4].due,null));
+test('remove, republish and replace keep original due and actor',()=>{const s=base(),a=changeReport(s,'EX-003','remove','Recepção'),b=changeReport(a,'EX-003','publish','Recepção'),c=changeReport(b,'EX-003','replace','Médico');assert.equal(a.exams[2].status,'pending');assert.equal(c.exams[2].version,3);assert.equal(c.exams[2].due,s.exams[2].due);assert.equal(c.exams[2].events.length,3);assert.equal(c.exams[2].events[0].actor,'Recepção');assert.equal(s.exams[2].version,1)});
+test('invalid report transitions blocked',()=>assert.throws(()=>changeReport(base(),'EX-001','remove','Recepção')));
