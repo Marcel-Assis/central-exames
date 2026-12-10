@@ -8,7 +8,7 @@ export type State={tutors:Tutor[];pets:Pet[];exams:Exam[];settings:Settings;admi
 export type ExamType={id:string;name:string;days:number;business?:boolean;active?:boolean};
 export type Row=Exam&{pet:Pet;tutor:Tutor;type:ExamType};
 export type Filters={tutor:string;pet:string;cpf:string;protocol:string;doctor:string;status:string;from?:string;to?:string};
-export type Input={cpf:string;tutorName:string;petId:string;petName:string;types:string[];doctor:string;realized:boolean;actor:string};
+export type Input={cpf:string;tutorName:string;petId:string;petName:string;types:string[];doctor:string;realized:boolean;actor:string;confirmDuplicate?:boolean};
 export type ReportAction='publish'|'replace'|'remove';
 export function normalize(s:string):string;
 export function cpfDigits(s:string):string;
@@ -43,3 +43,6 @@ export function toggleFavorite(state:State,doctor:string,id:string):State;
 export function setHolidays(state:State,dates:string[]):State;
 
 export type ReportVersion={version:number;state:'published'|'withdrawn';name:string;bytes?:number;publishedAt?:string;withdrawnAt?:string};
+
+export function validDemoCpf(value:string):boolean;
+export function possibleDuplicates(state:State,input:Pick<Input,'cpf'|'petId'|'doctor'|'types'>,today:string):Exam[];

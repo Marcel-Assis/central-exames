@@ -30,3 +30,5 @@ Validação final 4A — commit 2ddd1cd, run 48474360703: testes unitários e E2
 Validação final 5A — commit 2e725c8, run 48475168868: testes unitários, E2E, TypeScript/build e auditoria aprovados. Portal e troca obrigatória de senha fictícia validados em demonstração. Próximo: administração/configurações e validação UX. Sem banco, autenticação real, recuperação segura ou sincronização entre dispositivos. https://github.com/Marcel-Assis/central-exames/actions/runs/48475168868
 
 6A: testes de responsável ativo/inativo, permissões de funcionário, indicadores, personalização, histórico e E2E de cadastro de laboratório e restrição de publicação. CI a confirmar; testes de autorização real pendentes.
+
+6A aprovado: 42 unitários e 24 E2E. 6B: CPF, duplicidade, confirmação, cancelados/homônimos, atalhos, filtro dinâmico, estado vazio e viewport 320px. CI pendente.

@@ -16,16 +16,26 @@ export function joined(state){return state.exams.map(e=>{const pet=state.pets.fi
 export function matches(row,filters,today){
  return normalize(row.tutor.name).includes(normalize(filters.tutor))&&normalize(row.pet.name).includes(normalize(filters.pet))&&(!filters.cpf||cpfDigits(row.tutor.cpf)===cpfDigits(filters.cpf))&&normalize(row.id).includes(normalize(filters.protocol))&&(!filters.doctor||row.doctor===filters.doctor)&&(!filters.status||urgency(row,today)===filters.status)&&(!filters.from||row.date>=filters.from)&&(!filters.to||row.date<=filters.to);
 }
+export function validDemoCpf(value){return /^[\d.\-\s]+$/.test(value)&&demoCpfs.includes(cpfDigits(value))&&validCpf(value)}
+export function possibleDuplicates(state,input,today){
+ if(!input.petId)return [];
+ const tutor=state.tutors.find(t=>t.cpf===cpfDigits(input.cpf));
+ if(!tutor||!state.pets.some(p=>p.id===input.petId&&p.tutorId===tutor.id))return [];
+ return state.exams.filter(e=>e.petId===input.petId&&e.date===today&&e.doctor===input.doctor&&e.status!=='cancelled'&&input.types.includes(e.typeId));
+}
 export function register(state,input,today){
- const cpf=cpfDigits(input.cpf);if(!validCpf(cpf)||!demoCpfs.includes(cpf))throw Error('Use um CPF de demonstração.');
+ const cpf=cpfDigits(input.cpf);if(!validDemoCpf(input.cpf))throw Error('Use um CPF de demonstração.');
  if(!responsibleNames(state,true).includes(input.doctor))throw Error('Selecione o responsável.');
  if(!input.types.length||new Set(input.types).size!==input.types.length||input.types.some(id=>!state.settings.catalog.some(c=>c.id===id&&c.active)))throw Error('Selecione os exames.');
+ const duplicates=possibleDuplicates(state,input,today);
+ if(duplicates.length&&input.confirmDuplicate!==true)throw Error('Possível duplicidade: confirme o novo lançamento.');
+ if(input.tutorName.trim().length>120||input.petName.trim().length>80)throw Error('Confira o tamanho dos nomes.');
  const tutors=[...state.tutors],pets=[...state.pets];let tutor=tutors.find(t=>t.cpf===cpf);
  if(!tutor){tutor={id:'t'+(tutors.length+1),cpf,name:input.tutorName.trim()};tutors.push(tutor)}
  let pet;
  if(input.petId){pet=pets.find(p=>p.id===input.petId&&p.tutorId===tutor.id);if(!pet)throw Error('Paciente não pertence ao tutor.')}
  else {const name=input.petName.trim();if(!name)throw Error('Informe o nome do pet.');pet={id:'p'+(pets.length+1),tutorId:tutor.id,name};pets.push(pet)}
- const exams=[...state.exams];for(const typeId of input.types){const c=state.settings.catalog.find(c=>c.id===typeId),policy=resolvePolicy(state,typeId,input.doctor);exams.push({typeName:c.name,policy,id:'EX-'+String(exams.length+1).padStart(3,'0'),petId:pet.id,typeId,doctor:input.doctor,date:today,performedAt:input.realized?today:null,originalDue:input.realized?calculateDue(today,policy):null,due:input.realized?calculateDue(today,policy):null,status:'pending',version:0,events:[{action:'Registro',actor:input.actor,at:new Date().toISOString()}]})}
+ const exams=[...state.exams];for(const typeId of input.types){const c=state.settings.catalog.find(c=>c.id===typeId),policy=resolvePolicy(state,typeId,input.doctor);exams.push({typeName:c.name,policy,id:'EX-'+String(exams.length+1).padStart(3,'0'),petId:pet.id,typeId,doctor:input.doctor,date:today,performedAt:input.realized?today:null,originalDue:input.realized?calculateDue(today,policy):null,due:input.realized?calculateDue(today,policy):null,status:'pending',version:0,events:[{action:'Registro',actor:input.actor,at:new Date().toISOString(),...(duplicates.some(e=>e.typeId===typeId)?{reason:'Repetição confirmada explicitamente'}:{})}]})}
  return {...state,tutors,pets,exams};
 }
 export function changeReport(state,id,action,actor,document,reason=''){

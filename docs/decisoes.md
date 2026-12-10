@@ -27,3 +27,5 @@
 - D17 técnica: primeiro acesso exclusivamente fictício, senha demo- armazenada em memória para testar fluxo, sem reutilizar em produção. Sem recuperação real. Eventos de abertura de laudo e solicitação de download não provam leitura humana/entrega; consulta administrativa separada; nova versão reinicia indicadores.
 
 - D18 técnica: administração demonstrativa separada, responsáveis não são apagados, nomes são chaves estáveis até migração para IDs; permissões individuais simuladas por funcionário, sem login de equipe ou segurança real; personalização textual sem upload de marca. Fuso permanece São Paulo.
+
+- D19 técnica: alertar repetição no mesmo dia do mesmo pet/tipo/responsável, permitir repetição intencional confirmada; não bloquear exames diferentes ou homônimos. Interface compacta e atalhos desktop sem ações destrutivas. Testar a 320px; não declarar conformidade WCAG sem auditoria.
