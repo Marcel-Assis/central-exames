@@ -1,0 +1,9 @@
+# Registro de decisões
+- D01 aprovada: desenvolvimento pelo ChatGPT, sem Claude; documentação viva.
+- D02 aprovada: um site, dois ambientes (administrativo e tutor), uma base sincronizada.
+- D03 aprovada: CPF login; CPF provisório somente em demo; troca obrigatória; sem QR, telefone/e-mail obrigatório ou senha individual impressa.
+- D04 aprovada: médico com mínimo preenchimento; recepção operacional completa; funções autorizadas não excluídas do médico.
+- D05 aprovada: busca cruzada tutor/pet, ficha unificada, visualização administrativa, remoção/substituição de PDF.
+- D06 proposta: React/TypeScript + Supabase + Cloudflare, projeto independente.
+- D07 pendente: prova de identidade e recuperação reais, domínio, prazos e permissões finais, calendário, retenção.
+- D08 técnica: protótipo HTML/CSS/JS sem dependências antes do scaffold React; dados fictícios apenas em memória. Repositório encontrado público; não alterar visibilidade sem pedido.
