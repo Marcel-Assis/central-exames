@@ -32,3 +32,5 @@ Validação final 5A — commit 2e725c8, run 48475168868: testes unitários, E2E
 6A: testes de responsável ativo/inativo, permissões de funcionário, indicadores, personalização, histórico e E2E de cadastro de laboratório e restrição de publicação. CI a confirmar; testes de autorização real pendentes.
 
 6A aprovado: 42 unitários e 24 E2E. 6B: CPF, duplicidade, confirmação, cancelados/homônimos, atalhos, filtro dinâmico, estado vazio e viewport 320px. CI pendente.
+
+6B: 27/28 E2E, falha de largura 320px Chromium; correção CSS em 6C, novo CI necessário. 6C: testes de responsabilidades distintas, CPF de login, cartão demonstrativo e regressão de largura. Roteiro manual em homologacao.md ainda não executado com usuários.

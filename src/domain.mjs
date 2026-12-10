@@ -25,7 +25,10 @@ export function possibleDuplicates(state,input,today){
 }
 export function register(state,input,today){
  const cpf=cpfDigits(input.cpf);if(!validDemoCpf(input.cpf))throw Error('Use um CPF de demonstração.');
- if(!responsibleNames(state,true).includes(input.doctor))throw Error('Selecione o responsável.');
+ if(!responsibleNames(state,true).includes(input.doctor))throw Error('Selecione o responsável pelo laudo.');
+ if(input.requester&&!state.administration.responsibles.some(r=>r.name===input.requester&&r.kind==='doctor'&&r.active))throw Error('Solicitante deve ser um médico ativo.');
+ if(input.executor&&!responsibleNames(state,true).includes(input.executor))throw Error('Executor inválido.');
+ if(!input.actor.trim())throw Error('Identifique o ator do registro.');
  if(!input.types.length||new Set(input.types).size!==input.types.length||input.types.some(id=>!state.settings.catalog.some(c=>c.id===id&&c.active)))throw Error('Selecione os exames.');
  const duplicates=possibleDuplicates(state,input,today);
  if(duplicates.length&&input.confirmDuplicate!==true)throw Error('Possível duplicidade: confirme o novo lançamento.');
@@ -35,7 +38,7 @@ export function register(state,input,today){
  let pet;
  if(input.petId){pet=pets.find(p=>p.id===input.petId&&p.tutorId===tutor.id);if(!pet)throw Error('Paciente não pertence ao tutor.')}
  else {const name=input.petName.trim();if(!name)throw Error('Informe o nome do pet.');pet={id:'p'+(pets.length+1),tutorId:tutor.id,name};pets.push(pet)}
- const exams=[...state.exams];for(const typeId of input.types){const c=state.settings.catalog.find(c=>c.id===typeId),policy=resolvePolicy(state,typeId,input.doctor);exams.push({typeName:c.name,policy,id:'EX-'+String(exams.length+1).padStart(3,'0'),petId:pet.id,typeId,doctor:input.doctor,date:today,performedAt:input.realized?today:null,originalDue:input.realized?calculateDue(today,policy):null,due:input.realized?calculateDue(today,policy):null,status:'pending',version:0,events:[{action:'Registro',actor:input.actor,at:new Date().toISOString(),...(duplicates.some(e=>e.typeId===typeId)?{reason:'Repetição confirmada explicitamente'}:{})}]})}
+ const exams=[...state.exams];for(const typeId of input.types){const c=state.settings.catalog.find(c=>c.id===typeId),policy=resolvePolicy(state,typeId,input.doctor);exams.push({typeName:c.name,policy,id:'EX-'+String(exams.length+1).padStart(3,'0'),petId:pet.id,typeId,doctor:input.doctor,requester:input.requester||null,executor:input.executor||null,createdBy:input.actor,date:today,performedAt:input.realized?today:null,originalDue:input.realized?calculateDue(today,policy):null,due:input.realized?calculateDue(today,policy):null,status:'pending',version:0,events:[{action:'Registro',actor:input.actor,at:new Date().toISOString(),...(duplicates.some(e=>e.typeId===typeId)?{reason:'Repetição confirmada explicitamente'}:{})}]})}
  return {...state,tutors,pets,exams};
 }
 export function changeReport(state,id,action,actor,document,reason=''){

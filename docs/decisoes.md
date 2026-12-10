@@ -29,3 +29,5 @@
 - D18 técnica: administração demonstrativa separada, responsáveis não são apagados, nomes são chaves estáveis até migração para IDs; permissões individuais simuladas por funcionário, sem login de equipe ou segurança real; personalização textual sem upload de marca. Fuso permanece São Paulo.
 
 - D19 técnica: alertar repetição no mesmo dia do mesmo pet/tipo/responsável, permitir repetição intencional confirmada; não bloquear exames diferentes ou homônimos. Interface compacta e atalhos desktop sem ações destrutivas. Testar a 320px; não declarar conformidade WCAG sem auditoria.
+
+- D20 técnica: solicitante/executor opcionais quando desconhecidos; médico logado preenche solicitante por padrão, recepção não presume autoria; responsável pelo laudo separado, ator de registro preservado. Cartão imprimível sem endereço inventado, marcado como não distribuível até URL e acesso seguro. Homologação de requisitos separa demonstração de produção.

@@ -1,7 +1,8 @@
-import {cpfDigits,joined} from './domain.mjs';
+import {cpfDigits,joined,validDemoCpf} from './domain.mjs';
 import {currentReport} from './pdf.mjs';
 // Demonstration only. No persistent credential, network, or actual identity proof.
 export function demoLogin(state,cpf,password){
+ if(!validDemoCpf(cpf))return null;
  const tutor=state.tutors.find(t=>t.cpf===cpfDigits(cpf));
  if(!tutor)return null;
  if(tutor.demoPassword!==undefined)return password===tutor.demoPassword?{id:tutor.id,first:false}:null;
