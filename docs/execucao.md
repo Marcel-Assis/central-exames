@@ -74,3 +74,5 @@ Validação 6C — run 48477251343: 47/47 unitários, 30/30 E2E, TypeScript/buil
 Etapa operacional separada da urgência: solicitado, aguardando realização, processamento, revisão, disponível, cancelado. Novos não realizados começam solicitados; realização direta ou após confirmação de espera inicia prazo; processamento/revisão podem alternar mediante motivo, sem recalcular prazo. Publicação direta permitida após realização e conferência do PDF; retirada volta à revisão. Filtro por etapa, detalhes, histórico, portal e ficha atualizados. Estado agregado pending/published/cancelled mantido por compatibilidade dos indicadores. Sem integração remota. CI pendente. Próximo: inspeção visual renderizada, demonstração local e homologação com usuários fictícios.
 
 Revisão 6D: filtros avançados ativos permanecem visíveis ao retornar da prévia administrativa do tutor, evitando ocultar a seleção de etapa/período. CI pendente.
+
+Runs 48523387502 e 48523458117: 50 testes unitários aprovados na primeira execução, compilação bloqueada por fechamento JSX ausente no indicador de etapa; corrigido. Revalidar compilação e E2E.
