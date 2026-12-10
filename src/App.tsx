@@ -1,4 +1,4 @@
-import {useState,useEffect} from 'react';
+import {useState,useEffect,useRef} from 'react';
 import type {FormEvent} from 'react';
 import {joined,matches,register,changeReport,urgency,cpfDigits,doctors,demoCpfs,normalize,resolvePolicy,calculateDue,changeExam,updateTutor,updatePet} from './domain.mjs';
 import type {State,Row,Filters,Input,ReportAction,ExamCommand} from './domain.mjs';
@@ -32,13 +32,14 @@ function NewExam({state,role,today,close,save,lastTypes}:{state:State;role:Role;
 export default function App(){
  const [today,setToday]=useState(localDate),[state,setState]=useState(()=>repository.load(today)),[role,setRole]=useState<Role>('doctor'),[filters,setFilters]=useState<Filters>(empty),[scope,setScope]=useState(true),[creating,setCreating]=useState(false),[report,setReport]=useState<{row:Row;action:ReportAction}|null>(null),[preview,setPreview]=useState(''),[ownerId,setOwnerId]=useState(''),[message,setMessage]=useState(''),[sheet,setSheet]=useState(''),[details,setDetails]=useState(''),[settingsOpen,setSettingsOpen]=useState(false),[last,setLast]=useState<Record<string,string[]>>({}),[queue,setQueue]=useState<Queue>('all'),[group,setGroup]=useState<GroupMode>('none'),[activityOpen,setActivityOpen]=useState(false),[follow,setFollow]=useState('');
  const actor=role==='doctor'?doctors[0]:'Recepção demo';
- const commit=(next:State)=>{repository.save(next);setState(next)};
+ const latestState=useRef(state);
+ const commit=(next:State)=>{repository.save(next);latestState.current=next;setState(next)};
  const detailRow=joined(state).find(r=>r.id===details);
 
  useEffect(()=>{const t=window.setInterval(()=>setToday(localDate()),30000);return()=>window.clearInterval(t)},[]);
  const rows=joined(state),staffRows=role==='doctor'&&scope?rows.filter(r=>r.doctor===doctors[0]):rows,filtered=prioritize((role==='desk'?queueRows(staffRows,queue,today):staffRows).filter(r=>matches(r,filters,today)),today),groups=groupRows(filtered,role==='desk'?group:'none',today),followRow=rows.find(r=>r.id===follow);
  const switchRole=(r:Role)=>{setRole(r);setPreview('');setOwnerId('');setMessage('');setReport(null);setCreating(false);setSheet('');setDetails('');setSettingsOpen(false);setActivityOpen(false);setFollow('')};
- const access=(row:Row,action:AccessAction)=>{const id=preview||ownerId;if(!id)return;setState(prev=>{const next=recordAccess(prev,row.id,id,row.version,action,preview?actor:'Tutor '+id,!!preview);repository.save(next);return next})};
+ const access=(row:Row,action:AccessAction)=>{const id=preview||ownerId;if(!id)return;try{commit(recordAccess(latestState.current,row.id,id,row.version,action,preview?actor:'Tutor '+id,!!preview))}catch{setMessage('Documento indisponível ou atualizado. Consulte novamente.')}};
  const change=(key:keyof Filters,value:string)=>setFilters(f=>({...f,[key]:value}));
  const openReport=(row:Row,action:ReportAction)=>{setReport({row,action})};
 

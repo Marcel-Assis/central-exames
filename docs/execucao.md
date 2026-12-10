@@ -48,3 +48,5 @@ Validação final 4A — commit 2ddd1cd, run 48474360703: testes unitários e E2
 
 ## Lote 5A — portal tutor demonstrativo
 Login CPF e senha provisória CPF apenas com contas fictícias, troca obrigatória para senha iniciada em demo-, nova entrada com senha pessoal fictícia, saída e ajuda de recuperação sem simular recuperação segura. Credenciais de demonstração em memória, não usar senhas reais; não é autenticação. Portal cronológico com filtros por pet e situação, versões atualizadas/revisão, protocolo e data. Registro local de abertura do painel de laudo, solicitação de download e compartilhamento retornado pelo navegador, separados por versão e ator; visualização administrativa não marca leitura. Não comprova leitura do PDF ou entrega do download. Recepção vê indicadores da versão vigente. CI pendente. Próximo: administração e validação UX, sem banco remoto.
+
+Revisão 5A: gravação de eventos fora do updater React (evita efeitos colaterais na renderização); ações assíncronas revalidam versão contra estado mais recente. CI do commit corretivo pendente.
