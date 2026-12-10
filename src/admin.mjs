@@ -15,6 +15,10 @@ export function saveResponsible(state,entry,actor){
  if(!name||name.length>100||!['doctor','lab'].includes(entry.kind)||typeof entry.active!=='boolean')throw Error('Confira os dados do responsável.');
  const old=list.find(x=>normalize(x.name)===normalize(name));
  if(old&&(old.name!==name||old.kind!==entry.kind))throw Error('Nome já cadastrado ou tipo incompatível.');
+ if(old?.active&&!entry.active){
+  if(state.administration.staff.some(s=>s.active&&s.role==='doctor'&&s.responsible===name))throw Error('Desative ou altere o vínculo dos funcionários ativos antes de desativar este responsável.');
+  if(list.filter(r=>r.active).length===1)throw Error('Mantenha ao menos um responsável ativo para os lançamentos.');
+ }
  const next={name,kind:entry.kind,active:entry.active};
  return adminEvent({...state,administration:{...state.administration,responsibles:old?list.map(x=>x.name===name?next:x):[...list,next]}},old?'Responsável atualizado':'Responsável cadastrado',actor,name);
 }

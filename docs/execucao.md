@@ -55,3 +55,5 @@ Validação final 5A — commit 2e725c8, run 48475168868: testes unitários, E2E
 
 ## Lote 6A — administração demonstrativa
 Área administrativa com responsáveis (profissionais/laboratórios) ativos/inativos, integração a lançamento, atribuição e regras de prazo; funcionários por perfil, vínculo médico e permissões operacionais individuais aplicadas na interface e nos handlers locais; seleção de funcionário demo; personalização de nome, mensagem e orientação de contato do portal; indicadores de exames e consultas; histórico ampliado com configurações e acessos. Nome do responsável ainda é chave estável no protótipo, sem renomear; IDs reais serão adotados na integração. Administração aberta exclusivamente para demo; não constitui controle de acesso de servidor. Sem novos serviços ou dependências. CI pendente. Próximo: UX, testes de regressão e revisão das lacunas do MVP.
+
+Revisão 6A: bloquear desativação de responsável com funcionário médico ativo vinculado e preservar pelo menos um responsável ativo; evita atribuição automática indevida. Teste unitário adicional; CI pendente.
