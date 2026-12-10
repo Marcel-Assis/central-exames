@@ -25,3 +25,5 @@
 - D16 técnica: PDFs fictícios em Blob em memória; limite 10 MB por arquivo e 50 MB por sessão (vigentes), sem persistência. Substituição atômica no estado local, retirada imediata da versão vigente, histórico de metadados sem bytes antigos. Prévia nativa e compartilhamento condicional, sem API externa. Validação superficial não garante segurança de PDF; produção exige validação no servidor e acesso autorizado.
 
 - D17 técnica: primeiro acesso exclusivamente fictício, senha demo- armazenada em memória para testar fluxo, sem reutilizar em produção. Sem recuperação real. Eventos de abertura de laudo e solicitação de download não provam leitura humana/entrega; consulta administrativa separada; nova versão reinicia indicadores.
+
+- D18 técnica: administração demonstrativa separada, responsáveis não são apagados, nomes são chaves estáveis até migração para IDs; permissões individuais simuladas por funcionário, sem login de equipe ou segurança real; personalização textual sem upload de marca. Fuso permanece São Paulo.

@@ -1,0 +1,15 @@
+import type {State,AuditEvent} from './domain.mjs';
+export type Permission='register'|'manage'|'publish'|'correct'|'preview'|'catalog'|'follow'|'history';
+export type Responsible={name:string;kind:'doctor'|'lab';active:boolean};
+export type Staff={id:string;name:string;role:'doctor'|'desk';responsible:string;active:boolean;permissions:Permission[]};
+export type Administration={responsibles:Responsible[];staff:Staff[];clinic:{name:string;welcome:string;support:string;timezone:string};events:AuditEvent[]};
+export const permissions:Permission[];
+export const permissionLabels:Record<Permission,string>;
+export function initialAdministration():Administration;
+export function responsibleNames(state:State,activeOnly?:boolean):string[];
+export function allowed(state:State,id:string,permission:Permission):boolean;
+export function adminEvent(state:State,action:string,actor:string,reason?:string):State;
+export function saveResponsible(state:State,entry:Responsible,actor:string):State;
+export function saveStaff(state:State,entry:Staff,actor:string):State;
+export function saveClinic(state:State,patch:{name:string;welcome:string;support:string},actor:string):State;
+export function managementStats(state:State,today:string):{total:number;pending:number;late:number;published:number;consulted:number;byResponsible:{name:string;total:number;pending:number;late:number}[]};

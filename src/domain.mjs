@@ -1,3 +1,4 @@
+import {initialAdministration,responsibleNames} from './admin.mjs';
 import {samplePdf,MAX_PDF_BYTES,MAX_SESSION_BYTES} from './pdf.mjs';
 import {normalize,cpfDigits,validCpf,deadline,urgency} from '../prototype/core.mjs';
 export {normalize,cpfDigits,validCpf,deadline,urgency};
@@ -9,7 +10,7 @@ export function seed(today){
  const pets=[{id:'p1',tutorId:'t1',name:'Thor'},{id:'p2',tutorId:'t1',name:'Luna'},{id:'p3',tutorId:'t2',name:'Thor'}];
  const previous=new Date(today+'T12:00:00Z');previous.setUTCDate(previous.getUTCDate()-2);
  const exams=[{id:'EX-001',petId:'p1',typeId:'us',doctor:doctors[0],date:previous.toISOString().slice(0,10),due:previous.toISOString().slice(0,10),status:'pending',version:0,events:[]},{id:'EX-002',petId:'p1',typeId:'he',doctor:doctors[2],date:today,due:today,status:'pending',version:0,events:[]},{id:'EX-003',petId:'p2',typeId:'rx',doctor:doctors[1],date:today,due:today,status:'published',version:1,events:[]},{id:'EX-004',petId:'p3',typeId:'eco',doctor:doctors[1],date:today,due:deadline(today,3),status:'pending',version:0,events:[]}];
- return {tutors,pets,exams:exams.map(e=>({...e,typeName:catalog.find(c=>c.id===e.typeId).name,...(e.status==='published'?{document:samplePdf(e.id,e.version),reportHistory:[{version:e.version,state:'published',name:'exemplo-ficticio.pdf'}]}:{})})),settings:{catalog:catalog.map(c=>({...c,business:false,active:true})),rules:[],favorites:{[doctors[0]]:['us','rx'],[doctors[1]]:['eco'],[doctors[2]]:['he','bio']},holidays:[]}};
+ return {administration:initialAdministration(),tutors,pets,exams:exams.map(e=>({...e,typeName:catalog.find(c=>c.id===e.typeId).name,...(e.status==='published'?{document:samplePdf(e.id,e.version),reportHistory:[{version:e.version,state:'published',name:'exemplo-ficticio.pdf'}]}:{})})),settings:{catalog:catalog.map(c=>({...c,business:false,active:true})),rules:[],favorites:{[doctors[0]]:['us','rx'],[doctors[1]]:['eco'],[doctors[2]]:['he','bio']},holidays:[]}};
 }
 export function joined(state){return state.exams.map(e=>{const pet=state.pets.find(p=>p.id===e.petId);const tutor=state.tutors.find(t=>t.id===pet.tutorId);return {...e,pet,tutor,type:{...state.settings.catalog.find(c=>c.id===e.typeId),name:e.typeName||state.settings.catalog.find(c=>c.id===e.typeId).name}}})}
 export function matches(row,filters,today){
@@ -17,7 +18,7 @@ export function matches(row,filters,today){
 }
 export function register(state,input,today){
  const cpf=cpfDigits(input.cpf);if(!validCpf(cpf)||!demoCpfs.includes(cpf))throw Error('Use um CPF de demonstração.');
- if(!doctors.includes(input.doctor))throw Error('Selecione o responsável.');
+ if(!responsibleNames(state,true).includes(input.doctor))throw Error('Selecione o responsável.');
  if(!input.types.length||new Set(input.types).size!==input.types.length||input.types.some(id=>!state.settings.catalog.some(c=>c.id===id&&c.active)))throw Error('Selecione os exames.');
  const tutors=[...state.tutors],pets=[...state.pets];let tutor=tutors.find(t=>t.cpf===cpf);
  if(!tutor){tutor={id:'t'+(tutors.length+1),cpf,name:input.tutorName.trim()};tutors.push(tutor)}
@@ -70,7 +71,7 @@ export function changeExam(state,id,command,actor,today){
   if(!exam.due||!isDate(command.date)||command.date<(exam.performedAt||exam.date)||!command.reason.trim())throw Error('Informe um prazo válido e o motivo.');
   patch={due:command.date,originalDue:exam.originalDue||exam.due};event={action:'Prazo alterado',actor,reason:command.reason.trim(),previous:exam.due,next:command.date};
  }else if(command.kind==='assign'){
-  if(!doctors.includes(command.doctor)||!command.reason.trim())throw Error('Informe o responsável e o motivo.');
+  if(!responsibleNames(state,true).includes(command.doctor)||!command.reason.trim())throw Error('Informe o responsável e o motivo.');
   patch={doctor:command.doctor};event={action:'Responsável alterado',actor,reason:command.reason.trim(),previous:exam.doctor,next:command.doctor};
  }else if(command.kind==='cancel'){
   if(!command.reason.trim())throw Error('Informe o motivo do cancelamento.');
@@ -103,14 +104,14 @@ export function saveExamType(state,patch){
  return {...state,settings:{...state.settings,catalog:patch.id?entries.map(c=>c.id===id?next:c):[...entries,next]}};
 }
 export function saveRule(state,rule){
- if(!doctors.includes(rule.doctor)||!state.settings.catalog.some(c=>c.id===rule.typeId))throw Error('Regra inválida.');
+ if(!responsibleNames(state,true).includes(rule.doctor)||!state.settings.catalog.some(c=>c.id===rule.typeId))throw Error('Regra inválida.');
  validatePolicy(rule.days,rule.business);
  const rules=state.settings.rules.filter(r=>r.typeId!==rule.typeId||r.doctor!==rule.doctor);
  return {...state,settings:{...state.settings,rules:[...rules,{...rule}]}};
 }
 export function removeRule(state,typeId,doctor){return {...state,settings:{...state.settings,rules:state.settings.rules.filter(r=>r.typeId!==typeId||r.doctor!==doctor)}}}
 export function toggleFavorite(state,doctor,id){
- if(!doctors.includes(doctor)||!state.settings.catalog.some(c=>c.id===id&&c.active))throw Error('Favorito inválido.');
+ if(!responsibleNames(state,true).includes(doctor)||!state.settings.catalog.some(c=>c.id===id&&c.active))throw Error('Favorito inválido.');
  const current=state.settings.favorites[doctor]||[];
  return {...state,settings:{...state.settings,favorites:{...state.settings.favorites,[doctor]:current.includes(id)?current.filter(x=>x!==id):[...current,id]}}};
 }

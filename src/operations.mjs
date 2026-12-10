@@ -42,5 +42,7 @@ export function activity(state,query=''){
  for(const row of rows)for(const [index,event] of row.events.entries())entries.push({id:row.id+'-'+index,reference:row.id,label:row.pet.name+' · '+row.type.name,event});
  for(const tutor of state.tutors)for(const [index,event] of (tutor.events||[]).entries())entries.push({id:tutor.id+'-'+index,reference:tutor.id,label:tutor.name||'Tutor sem nome',event});
  for(const pet of state.pets)for(const [index,event] of (pet.events||[]).entries())entries.push({id:pet.id+'-'+index,reference:pet.id,label:pet.name,event});
+ for(const [index,event] of state.administration.events.entries())entries.push({id:'admin-'+index,reference:'Configuração',label:'Clínica',event});
+ for(const row of rows)for(const [index,event] of (row.accessEvents||[]).entries())entries.push({id:row.id+'-access-'+index,reference:row.id,label:row.pet.name+' · '+row.type.name,event:{action:({view:'Consulta de laudo',download:'Download solicitado',share:'Compartilhamento'})[event.action]+(event.preview?' (administrativo)':' (tutor)'),actor:event.actor,at:event.at,reason:'Versão '+event.version}});
  return entries.filter(e=>normalize([e.reference,e.label,e.event.action,e.event.actor,e.event.reason||''].join(' ')).includes(normalize(query))).sort((a,b)=>(b.event.at||'').localeCompare(a.event.at||''));
 }

@@ -8,3 +8,5 @@
 .pdf-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:1px solid #a9c0be;border-radius:9px;padding:10px 13px;text-decoration:none;color:var(--accent);font-weight:600}.pdf-link:focus-visible{outline:3px solid #268b80;outline-offset:2px}.report-actions{display:flex;gap:8px;flex-wrap:wrap}.report-actions>*{flex:1}.subpanel{overflow-wrap:anywhere}
 
 .owner-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}.owner-counts button{padding:10px 6px;font-size:13px}.owner-counts strong{display:block;font-size:22px}.login details{margin-top:14px}.owner article h2{overflow-wrap:anywhere}
+
+.admin .metrics .panel{margin:0}.admin .metrics h2{font-size:28px;margin:6px 0 0}.top nav{flex-wrap:wrap}.top nav button{min-width:0}@media(max-width:700px){.top nav button{font-size:12px;padding:8px 10px}.admin .actions button{flex:1 1 40%}}
