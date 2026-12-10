@@ -13,3 +13,6 @@ Validação do commit 7b8e1b2 — GitHub Actions run 48462927363: 12/12 testes N
 Vite atualizado para 7.3.8, versão corrigida na linha 7.3 conforme advisories; Playwright 1.65.2 fixado para E2E Chromium desktop/mobile em ambiente demo. CI agora executa auditoria e testes de fluxo. Lockfile gerado pelo primeiro runner e deve ser versionado após obtenção; depois CI usará npm ci. Resultado ainda pendente de verificação. Não houve alteração de banco ou implantação.
 
 Validação a7a7a96, run 48463392232: auditoria passou, 12 testes unitários e build passaram, 6/8 E2E passaram. As duas falhas ocorreram na localização exata do seletor Pet. Correção: nome acessível explícito em selects, lockfile obtido do runner e conferido contra package.json, npm ci obrigatório e Chromium headless shell para reduzir downloads. Nova validação pendente. Nenhuma implantação.
+
+## Lote 2A — preparação de dados
+Modelo relacional e invariantes documentados em docs/modelo-dados.md, incluindo isolamento por clínica, vínculo tutor/pet, permissões, versões, idempotência e auditoria. Consultados projetos existentes: não existe projeto dedicado. Nenhum recurso criado, nenhum SQL aplicado. Próximo: confirmar resultado do CI 48464755022; confirmar organização/custo antes de provisionar projeto isolado; implementar e testar migrações e RLS. Não confundir modelo com banco executado.

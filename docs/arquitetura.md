@@ -6,3 +6,5 @@ Auth: contas staff separadas, vínculo servidor entre identidade autenticada e t
 Storage: bucket privado, nomes opacos, validação tamanho/tipo/conteúdo, checagem de autorização/versão vigente em toda leitura; revogação efetiva via endpoint autorizado, sem cache público. Rascunhos e versões antigas inacessíveis a tutor. Prever limpeza segura e backup testado.
 Realtime: eventos autorizados ou invalidação de consulta; recarregar em reconexão e evitar exposição de dados. Prazos calculados em fuso da clínica; feriados configuráveis.
 Referências a verificar antes da implementação: https://supabase.com/docs/guides/database/postgres/row-level-security ; https://supabase.com/docs/guides/storage/security/access-control ; https://supabase.com/docs/guides/realtime ; https://developers.cloudflare.com/workers/static-assets/
+
+Modelo relacional detalhado e invariantes: [modelo-dados.md](modelo-dados.md). A especificação não representa migrações aplicadas.

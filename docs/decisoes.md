@@ -11,3 +11,5 @@
 - D09 técnica: React/TS com Vite e CSS próprio, sem biblioteca de componentes ou roteador nesta fase. Protótipo legado preservado. Dados estritamente fictícios, seleção de conta demo em vez de autenticação simulada enganosa.
 
 - D10 técnica: Playwright Chromium em desktop e viewport mobile, apenas jornadas críticas, um worker; dependências diretas fixadas e auditoria bloqueante. O navegador de teste não equivale a validar dispositivos reais.
+
+- D11 proposta: banco Supabase exclusivo em sa-east-1, sem reutilizar projetos de outros produtos; organização e eventual custo devem ser confirmados antes de criação. Modelo relacional detalhado em modelo-dados.md.
