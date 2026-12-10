@@ -9,3 +9,5 @@
 - D08 técnica: protótipo HTML/CSS/JS sem dependências antes do scaffold React; dados fictícios apenas em memória. Repositório encontrado público; não alterar visibilidade sem pedido.
 
 - D09 técnica: React/TS com Vite e CSS próprio, sem biblioteca de componentes ou roteador nesta fase. Protótipo legado preservado. Dados estritamente fictícios, seleção de conta demo em vez de autenticação simulada enganosa.
+
+- D10 técnica: Playwright Chromium em desktop e viewport mobile, apenas jornadas críticas, um worker; dependências diretas fixadas e auditoria bloqueante. O navegador de teste não equivale a validar dispositivos reais.
