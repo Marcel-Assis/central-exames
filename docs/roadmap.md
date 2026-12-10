@@ -19,3 +19,5 @@ Lote 1C: lockfile versionado e seleção de pet corrigida; aguarda nova validaç
 
 ## Ordem revisada — decisão D12
 1C e 2A concluídos. Lote 2B (provisionamento, migrações e RLS) adiado. Avançar com lote 3 demonstrativo: cadastros completos, busca, prazos e gestão de exames; depois lote 4 demonstrativo de PDFs e lote 5 portal, com interfaces desacopladas do banco. Validar em testes automatizados; não usar dados reais. Integração remota, autenticação segura, storage privado, sincronização e segurança final serão retomados após autorização para configurar banco. Não tratar funcionalidades locais como produção.
+
+Lote 3A: gestão de cadastros e exames em memória implementada; validar CI. Banco permanece adiado. Próximos: melhorias de velocidade do lançamento, catálogo configurável, PDFs demonstrativos.

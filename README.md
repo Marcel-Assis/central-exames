@@ -9,3 +9,5 @@ Lote 1B: interface React/TypeScript de demonstração, sem autenticação real o
 Leia [AGENTS](AGENTS.md), [execução](docs/execucao.md), [requisitos](docs/requisitos.md), [regras](docs/regras-de-negocio.md), [UX](docs/ux.md), [arquitetura](docs/arquitetura.md), [segurança](docs/seguranca.md), [decisões](docs/decisoes.md), [roadmap](docs/roadmap.md) e [testes](docs/testes.md).
 
 Repositório público: nunca publicar dados de tutores, PDFs, segredos ou backups. A aplicação real não está implantada.
+
+Lote 3A: ficha de tutor e pacientes, detalhes operacionais de exames, filtros de período e adaptador em memória. Banco remoto adiado por decisão de produto. Não há persistência após recarga.

@@ -15,3 +15,5 @@
 - D11 proposta: banco Supabase exclusivo em sa-east-1, sem reutilizar projetos de outros produtos; organização e eventual custo devem ser confirmados antes de criação. Modelo relacional detalhado em modelo-dados.md.
 
 - D12 aprovada: adiar configuração do banco remoto; avançar com dados fictícios e abstração de persistência. Não criar recurso faturável nem alterar projetos existentes. Supabase continua candidato para integração posterior.
+
+- D13 técnica: adaptador de repositório de sessão em memória, sem localStorage nem CPF real. Alterações de cadastro preservam IDs; CPF e vínculo não são editáveis nessa entrega. Motivos obrigatórios em alteração de prazo, responsável e cancelamento.

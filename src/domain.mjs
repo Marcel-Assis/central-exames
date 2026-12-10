@@ -12,7 +12,7 @@ export function seed(today){
 }
 export function joined(state){return state.exams.map(e=>{const pet=state.pets.find(p=>p.id===e.petId);const tutor=state.tutors.find(t=>t.id===pet.tutorId);return {...e,pet,tutor,type:catalog.find(c=>c.id===e.typeId)}})}
 export function matches(row,filters,today){
- return normalize(row.tutor.name).includes(normalize(filters.tutor))&&normalize(row.pet.name).includes(normalize(filters.pet))&&(!filters.cpf||cpfDigits(row.tutor.cpf)===cpfDigits(filters.cpf))&&normalize(row.id).includes(normalize(filters.protocol))&&(!filters.doctor||row.doctor===filters.doctor)&&(!filters.status||urgency(row,today)===filters.status);
+ return normalize(row.tutor.name).includes(normalize(filters.tutor))&&normalize(row.pet.name).includes(normalize(filters.pet))&&(!filters.cpf||cpfDigits(row.tutor.cpf)===cpfDigits(filters.cpf))&&normalize(row.id).includes(normalize(filters.protocol))&&(!filters.doctor||row.doctor===filters.doctor)&&(!filters.status||urgency(row,today)===filters.status)&&(!filters.from||row.date>=filters.from)&&(!filters.to||row.date<=filters.to);
 }
 export function register(state,input,today){
  const cpf=cpfDigits(input.cpf);if(!validCpf(cpf)||!demoCpfs.includes(cpf))throw Error('Use um CPF de demonstração.');
@@ -23,14 +23,48 @@ export function register(state,input,today){
  let pet;
  if(input.petId){pet=pets.find(p=>p.id===input.petId&&p.tutorId===tutor.id);if(!pet)throw Error('Paciente não pertence ao tutor.')}
  else {const name=input.petName.trim();if(!name)throw Error('Informe o nome do pet.');pet={id:'p'+(pets.length+1),tutorId:tutor.id,name};pets.push(pet)}
- const exams=[...state.exams];for(const typeId of input.types){const c=catalog.find(c=>c.id===typeId);exams.push({id:'EX-'+String(exams.length+1).padStart(3,'0'),petId:pet.id,typeId,doctor:input.doctor,date:today,due:input.realized?deadline(today,c.days):null,status:'pending',version:0,events:[{action:'Registro',actor:input.actor}]})}
+ const exams=[...state.exams];for(const typeId of input.types){const c=catalog.find(c=>c.id===typeId);exams.push({id:'EX-'+String(exams.length+1).padStart(3,'0'),petId:pet.id,typeId,doctor:input.doctor,date:today,performedAt:input.realized?today:null,originalDue:input.realized?deadline(today,c.days):null,due:input.realized?deadline(today,c.days):null,status:'pending',version:0,events:[{action:'Registro',actor:input.actor}]})}
  return {tutors,pets,exams};
 }
 export function changeReport(state,id,action,actor){
  const exam=state.exams.find(e=>e.id===id);if(!exam)throw Error('Exame não encontrado.');
  if(action==='remove'&&exam.status!=='published')throw Error('Não há laudo publicado.');
  if(action==='replace'&&exam.status!=='published')throw Error('Não há laudo para substituir.');
+ if(action==='publish'&&!exam.due)throw Error('Confirme a realização do exame antes de publicar.');
  if(action==='publish'&&exam.status!=='pending')throw Error('Exame não está pendente.');
  if(!['remove','replace','publish'].includes(action))throw Error('Operação inválida.');
  return {...state,exams:state.exams.map(e=>e.id!==id?e:{...e,status:action==='remove'?'pending':'published',version:e.version+(action==='remove'?0:1),events:[...e.events,{action,actor}]})};
+}
+export function isDate(value){if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const d=new Date(value+'T12:00:00Z');return !Number.isNaN(+d)&&d.toISOString().slice(0,10)===value}
+export function updateTutor(state,id,name,actor){
+ const tutor=state.tutors.find(t=>t.id===id);if(!tutor)throw Error('Tutor não encontrado.');
+ const clean=name.trim();if(clean.length>120)throw Error('Nome muito longo.');
+ return {...state,tutors:state.tutors.map(t=>t.id===id?{...t,name:clean,events:[...(t.events||[]),{action:'Cadastro atualizado',actor}]}:t)};
+}
+export function updatePet(state,id,patch,actor){
+ const pet=state.pets.find(p=>p.id===id);if(!pet)throw Error('Pet não encontrado.');
+ const name=patch.name.trim(),species=patch.species.trim(),breed=patch.breed.trim();
+ if(!name||name.length>80||species.length>50||breed.length>80)throw Error('Confira os campos do pet.');
+ return {...state,pets:state.pets.map(p=>p.id===id?{...p,name,species,breed,events:[...(p.events||[]),{action:'Cadastro atualizado',actor}]}:p)};
+}
+export function changeExam(state,id,command,actor,today){
+ const exam=state.exams.find(e=>e.id===id);if(!exam)throw Error('Exame não encontrado.');
+ if(exam.status!=='pending')throw Error('Somente exames pendentes podem ser alterados.');
+ let patch,event;
+ if(command.kind==='perform'){
+  if(exam.due)throw Error('Exame já realizado.');
+  if(!isDate(command.date)||command.date<exam.date||command.date>today)throw Error('Data de realização inválida.');
+  const c=catalog.find(x=>x.id===exam.typeId),due=deadline(command.date,c.days);
+  patch={performedAt:command.date,due,originalDue:due};event={action:'Realização confirmada',actor};
+ }else if(command.kind==='reschedule'){
+  if(!exam.due||!isDate(command.date)||command.date<(exam.performedAt||exam.date)||!command.reason.trim())throw Error('Informe um prazo válido e o motivo.');
+  patch={due:command.date,originalDue:exam.originalDue||exam.due};event={action:'Prazo alterado',actor,reason:command.reason.trim(),previous:exam.due,next:command.date};
+ }else if(command.kind==='assign'){
+  if(!doctors.includes(command.doctor)||!command.reason.trim())throw Error('Informe o responsável e o motivo.');
+  patch={doctor:command.doctor};event={action:'Responsável alterado',actor,reason:command.reason.trim(),previous:exam.doctor,next:command.doctor};
+ }else if(command.kind==='cancel'){
+  if(!command.reason.trim())throw Error('Informe o motivo do cancelamento.');
+  patch={status:'cancelled'};event={action:'Exame cancelado',actor,reason:command.reason.trim()};
+ }else throw Error('Operação inválida.');
+ return {...state,exams:state.exams.map(e=>e.id===id?{...e,...patch,events:[...e.events,event]}:e)};
 }

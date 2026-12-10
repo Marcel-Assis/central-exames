@@ -10,3 +10,5 @@ Validação do commit 7b8e1b2 — GitHub Actions run 48462927363: 12/12 testes N
 Lote 1C: E2E de lançamento múltiplo entre perfis, publicação/substituição/remoção, busca homônimos, isolamento de visualização demo e ausência de rolagem horizontal. Executar após build com `npm run test:e2e` e Chromium instalado. Não comprova RLS, autenticação real ou sincronização multiusuário.
 
 Run 48463392232: 6/8 E2E, duas falhas na localização do campo Pet; corrigido nome acessível no formulário e portal. Nova execução necessária.
+
+Lote 3A: testes de integridade de cadastros, datas, realização, prazo original, cancelamento, mudança de responsável e isolamento de mutações do adaptador; E2E ficha e jornada agendamento/realização/cancelamento. Confirmar execução do CI.
