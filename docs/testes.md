@@ -12,3 +12,5 @@ Lote 1C: E2E de lançamento múltiplo entre perfis, publicação/substituição/
 Run 48463392232: 6/8 E2E, duas falhas na localização do campo Pet; corrigido nome acessível no formulário e portal. Nova execução necessária.
 
 Lote 3A: testes de integridade de cadastros, datas, realização, prazo original, cancelamento, mudança de responsável e isolamento de mutações do adaptador; E2E ficha e jornada agendamento/realização/cancelamento. Confirmar execução do CI.
+
+Validação final do lote 3A — commit 4e60c5b, GitHub Actions 48468873189: auditoria, testes unitários, TypeScript, build e E2E aprovados. Gestão de cadastros/exames validada em demonstração. Banco remoto permanece adiado. Próxima frente: lançamento médico mais rápido, catálogo e prazos configuráveis. https://github.com/Marcel-Assis/central-exames/actions/runs/48468873189
