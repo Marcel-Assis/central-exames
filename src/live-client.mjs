@@ -1,0 +1,16 @@
+// Future live interface adapter. No session persistence, no secrets or fallback to demo.
+export function createExamClient({clinicId,getToken,fetcher=fetch}){
+ if(typeof clinicId!=='string'||typeof getToken!=='function')throw Error('Configuração inválida');
+ const send=async(path,headers,body,signal)=>{
+  const token=await getToken();if(!token)throw Object.assign(Error('Sessão encerrada'),{status:401});
+  const r=await fetcher(path,{method:'POST',headers:{...headers,Authorization:'Bearer '+token},body,signal,cache:'no-store',redirect:'error',credentials:'same-origin'});
+  if(!r.ok)throw Object.assign(Error(r.status===409?'Atualize os dados antes de tentar novamente':'Operação indisponível'),{status:r.status});return r;
+ };
+ const call=async(operation,data={},signal)=>{const r=await send('/api/exams',{'Content-Type':'application/json'},JSON.stringify({clinicId,operation,data}),signal);return (await r.json()).data};
+ const reportHeaders=(examId,extra={})=>({'X-Clinic-Id':clinicId,'X-Exam-Id':examId,...extra});
+ return {context:()=>call('context'),lookup:cpf=>call('lookup',{cpf}),staff:(filters={},signal)=>call('staff',filters,signal),owner:(filters={},signal)=>call('owner',filters,signal),
+ register:(cpf,payload,key)=>call('register',{cpf,payload,key}),change:(examId,version,command)=>call('change',{examId,version,command}),
+ async upload(examId,version,file,reason='',signal){const r=await send('/api/reports/upload',reportHeaders(examId,{'Content-Type':'application/pdf','X-Exam-Version':String(version),'X-Confirmed':'true','X-Reason':encodeURIComponent(reason)}),file,signal);return (await r.json()).data},
+ async read(examId,reportId,preview=false,action='download',signal){const r=await send('/api/reports/read',reportHeaders(examId,{'X-Report-Id':reportId,'X-Preview':String(preview),'X-Action':action}),undefined,signal);return r.blob()},
+ async withdraw(examId,version,reason){const r=await send('/api/reports/withdraw',reportHeaders(examId,{'X-Exam-Version':String(version),'X-Reason':encodeURIComponent(reason)}));return (await r.json()).data}};
+}
