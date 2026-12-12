@@ -1,0 +1,44 @@
+do $test$
+declare a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); actor uuid:=gen_random_uuid(); outsider uuid:=gen_random_uuid(); prof uuid:=gen_random_uuid(); typ uuid:=gen_random_uuid(); tid uuid; pid uuid; eid uuid; result jsonb; retry jsonb; payload jsonb; cmd jsonb; n int:=0; h bytea:=decode(repeat('ab',32),'hex'); cipher bytea:=decode(repeat('cd',39),'hex'); d date;
+begin
+ begin
+ insert into auth.users(id,email) values(actor,actor::text||'@example.invalid'),(outsider,outsider::text||'@example.invalid');
+ insert into exames_private.clinics(id,name) values(a,'SYNTHETIC A'),(b,'SYNTHETIC B');
+ insert into exames_private.memberships(clinic_id,auth_user_id,display_name,role) values(a,actor,'Staff demo','desk'),(b,outsider,'Other demo','desk');
+ insert into exames_private.membership_permissions(clinic_id,auth_user_id,permission) values(a,actor,'register'),(a,actor,'manage'),(b,outsider,'register');
+ insert into exames_private.professionals(clinic_id,id,name) values(a,prof,'Doctor demo');
+ insert into exames_private.exam_types(clinic_id,id,name,days,business_days) values(a,typ,'Exam demo',2,true);
+ perform set_config('request.jwt.claim.sub',actor::text,true);
+ payload:=jsonb_build_object('pet_name','Pet demo','types',jsonb_build_array(typ),'responsible_professional_id',prof,'realized',false);
+ result:=exames_private.register_batch(a,'test-1',h,cipher,'00',1,payload);
+ tid:=(result->>'tutor_id')::uuid;pid:=(result->>'pet_id')::uuid;eid:=(result->'exams'->0->>'id')::uuid;
+ retry:=exames_private.register_batch(a,'test-1',h,decode(repeat('de',39),'hex'),'00',1,payload);
+ if retry<>result or (select count(*) from exames_private.exams where clinic_id=a)<>1 then raise exception 'idempotency failure';end if; n:=n+1;
+ begin perform exames_private.register_batch(a,'test-1',h,cipher,'00',1,payload||'{"realized":true}'::jsonb);raise exception 'key conflict accepted';exception when unique_violation then n:=n+1;end;
+ begin perform exames_private.register_batch(a,'test-2',h,cipher,'00',1,(payload-'pet_name')||jsonb_build_object('pet_id',pid));raise exception 'duplicate accepted';exception when unique_violation then n:=n+1;end;
+ begin perform exames_private.register_batch(a,'bad-pet',decode(repeat('ef',32),'hex'),cipher,'00',1,(payload-'pet_name')||jsonb_build_object('pet_id',pid));raise exception 'wrong tutor accepted';exception when insufficient_privilege then n:=n+1;end;
+ begin perform exames_private.register_batch(a,'bad-type',h,cipher,'00',1,payload||jsonb_build_object('types',jsonb_build_array(typ,gen_random_uuid())));raise exception 'bad type accepted';exception when invalid_parameter_value then n:=n+1;end;
+ if (select count(*) from exames_private.pets where clinic_id=a)<>1 or (select count(*) from exames_private.tutors where clinic_id=a)<>1 or (select count(*) from exames_private.idempotency_keys where clinic_id=a)<>1 then raise exception 'rollback failure';end if;n:=n+1;
+ cmd:=exames_private.change_exam(a,eid,1,'{"kind":"stage","stage":"waiting","reason":"demo"}');
+ if cmd->>'stage'<>'waiting' or (cmd->>'version')::int<>2 then raise exception 'stage failure';end if;n:=n+1;
+ begin perform exames_private.change_exam(a,eid,1,'{"kind":"cancel","reason":"demo"}');raise exception 'stale accepted';exception when serialization_failure then n:=n+1;end;
+ d:=(now() at time zone 'America/Sao_Paulo')::date;
+ cmd:=exames_private.change_exam(a,eid,2,jsonb_build_object('kind','perform','date',d));
+ if cmd->>'stage'<>'processing' or cmd->>'due_date' is null then raise exception 'perform failure';end if;n:=n+1;
+ cmd:=exames_private.change_exam(a,eid,3,jsonb_build_object('kind','reschedule','date',d+10,'reason','demo'));
+ if (cmd->>'due_date')::date<>d+10 or cmd->>'original_due_date'=cmd->>'due_date' then raise exception 'due preservation failure';end if;n:=n+1;
+ if (select count(*) from exames_private.audit_events where clinic_id=a and actor_user_id=actor)<>6 then raise exception 'audit failure';end if;n:=n+1;
+ perform set_config('request.jwt.claim.sub',outsider::text,true);
+ begin perform exames_private.register_batch(a,'cross-clinic',h,cipher,'00',1,payload);raise exception 'cross clinic accepted';exception when insufficient_privilege then n:=n+1;end;
+ begin perform exames_private.change_exam(b,eid,4,'{"kind":"cancel","reason":"demo"}');raise exception 'missing permission accepted';exception when insufficient_privilege then n:=n+1;end;
+ perform set_config('request.jwt.claim.sub',actor::text,true);
+ update exames_private.memberships set active=false where clinic_id=a and auth_user_id=actor;
+ begin perform exames_private.register_batch(a,'inactive',h,cipher,'00',1,payload);raise exception 'inactive accepted';exception when insufficient_privilege then n:=n+1;end;
+ if exames_private.compute_due('2026-12-11','{"days":2,"business":true,"holidays":["2026-12-14"]}')<>'2026-12-16'::date then raise exception 'holiday failure';end if;n:=n+1;
+ if n<>15 then raise exception 'unexpected count %',n;end if;
+ raise exception using errcode='P7777',message='rollback all fixtures';
+ exception when sqlstate 'P7777' then null;
+ end;
+ raise notice '15 transaction checks passed; fixtures rolled back';
+end $test$;
+select '15 transaction checks passed' as result,(select count(*) from exames_private.clinics) as clinics,(select count(*) from exames_private.exams) as exams,(select count(*) from exames_private.audit_events) as events,(select count(*) from auth.users) as users;
