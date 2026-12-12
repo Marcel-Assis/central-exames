@@ -4,6 +4,9 @@ import {databaseOptions,checkDatabase} from './db-config.mjs';
 import {createScanner,checkScanner} from './scanner.mjs';
 import {createHttpBridge} from './http-bridge.mjs';
 import {createRuntime} from './runtime.mjs';
+import {createStaffAuth} from './staff-auth.mjs';
+import {createAuthVerifier} from './gateway.mjs';
+import {createLiveStatic} from './live-static.mjs';
 import {qpdf} from './pdf-optimizer.mjs';
 let pool,server;
 async function main(){
@@ -17,7 +20,9 @@ async function main(){
  if(env.EXAMES_REPORTS_ENABLED==='true')await checkScanner();
  if(env.EXAMES_PDF_OPTIMIZE==='true')await qpdf(['--version']);
  const handler=createRuntime({env,pool,scan:createScanner()});
- server=createHttpBridge(handler,{origin:env.EXAMES_ORIGIN||'http://127.0.0.1:'+port});
+ const authHandler=createStaffAuth({url:env.SUPABASE_URL,publishableKey:env.SUPABASE_PUBLISHABLE_KEY,verify:createAuthVerifier({url:env.SUPABASE_URL,publishableKey:env.SUPABASE_PUBLISHABLE_KEY})});
+ const staticHandler=createLiveStatic({dir:'live-dist',clinicId:env.EXAMES_CLINIC_ID,reportsEnabled:env.EXAMES_REPORTS_ENABLED==='true'});
+ server=createHttpBridge(handler,{origin:env.EXAMES_ORIGIN||'http://127.0.0.1:'+port,authHandler,staticHandler});
  await new Promise((ok,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',ok)});
  console.log('Central de Exames — homologação local: http://127.0.0.1:'+port);
  const stop=()=>{server.close(()=>pool.end().finally(()=>process.exit(0)));setTimeout(()=>process.exit(1),10000).unref()};

@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && vite build --config vite.live.config.mjs",
     "preview": "vite preview",
     "test": "node --test tests/*.test.mjs",
     "verificar": "npm run test && npm run build",
@@ -17,7 +17,8 @@
     "demo:pack": "node scripts/pack-demo.mjs",
     "demo:build": "npm run build && npm run demo:pack",
     "runtime:init": "node scripts/init-runtime.mjs",
-    "runtime:start": "node --env-file=.env.exames.local server/start.mjs"
+    "runtime:start": "node --env-file=.env.exames.local server/start.mjs",
+    "preview:live": "vite preview --config vite.live.config.mjs"
   },
   "dependencies": {
     "react": "19.2.4",

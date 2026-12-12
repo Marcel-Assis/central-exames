@@ -3,24 +3,27 @@ import {createServer} from 'node:http';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 const json=(res,status,message)=>{if(res.headersSent){res.destroy();return}res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Connection':'close'});res.end(JSON.stringify({error:message}))};
-export function createHttpBridge(handler,{origin='http://127.0.0.1:8787',maxConcurrent=12,maxUploads=2,requestsPerMinute=240,now=()=>Date.now()}={}){
+export function createHttpBridge(handler,{origin='http://127.0.0.1:8787',maxConcurrent=12,maxUploads=2,requestsPerMinute=240,staticHandler,authHandler,now=()=>Date.now()}={}){
  if(typeof handler!=='function'||!Number.isInteger(maxConcurrent)||maxConcurrent<1||!Number.isInteger(maxUploads)||maxUploads<1||!Number.isInteger(requestsPerMinute)||requestsPerMinute<1)throw Error('Configuração inválida');
  const base=new URL(origin);if(base.pathname!=='/'||base.search||base.hash||base.username||base.password||!['http:','https:'].includes(base.protocol))throw Error('Origem inválida');
- let active=0,uploads=0,times=[];
+ let active=0,uploads=0,times=[],authTimes=[];
  return createServer({requestTimeout:300000,headersTimeout:10000,maxHeaderSize:16384,keepAliveTimeout:5000},async(req,res)=>{
   const path=req.url||'';
   if(path==='/healthz'&&req.method==='GET'){res.writeHead(200,{'Cache-Control':'no-store','Content-Type':'application/json'});res.end('{"status":"ok"}');return}
-  if(!['/api/exams','/api/reports/upload','/api/reports/read','/api/reports/withdraw'].includes(path)){json(res,404,'Rota indisponível');return}
+  if(req.method==='GET'&&staticHandler){try{const r=await staticHandler(path);res.writeHead(r.status,Object.fromEntries(r.headers));if(r.body)await pipeline(Readable.fromWeb(r.body),res);else res.end()}catch{json(res,500,'Rota indisponível')}return}
+  if(!['/api/auth','/api/exams','/api/reports/upload','/api/reports/read','/api/reports/withdraw'].includes(path)){json(res,404,'Rota indisponível');return}
   if(req.method!=='POST'){json(res,405,'Método não permitido');return}
   if(req.headers.origin&&req.headers.origin!==base.origin){json(res,403,'Origem não permitida');return}
-  const isUpload=path==='/api/reports/upload',time=now();times=times.filter(t=>time-t<60000);
+  const isUpload=path==='/api/reports/upload',isAuth=path==='/api/auth',time=now();times=times.filter(t=>time-t<60000);authTimes=authTimes.filter(t=>time-t<60000);
+  if(isAuth&&(!authHandler||authTimes.length>=20)){json(res,authHandler?429:404,'Autenticação indisponível');return}
+  if(isAuth)authTimes.push(time);
   if(times.length>=requestsPerMinute||active>=maxConcurrent||isUpload&&uploads>=maxUploads){res.setHeader('Retry-After','10');json(res,429,'Serviço ocupado; tente novamente');return}
   times.push(time);active++;if(isUpload)uploads++;
   const controller=new AbortController(),abort=()=>controller.abort();res.on('close',abort);req.on('aborted',abort);
   try{
    const headers=new Headers();for(const [k,v] of Object.entries(req.headers)){if(v!==undefined)headers.set(k,Array.isArray(v)?v.join(', '):v)}
    const request=new Request(new URL(path,base),{method:'POST',headers,body:Readable.toWeb(req),duplex:'half',signal:controller.signal});
-   const response=await handler(request);
+   const response=await (isAuth?authHandler:handler)(request);
    if(controller.signal.aborted){await response.body?.cancel();return}
    res.writeHead(response.status,Object.fromEntries(response.headers));
    if(response.body)await pipeline(Readable.fromWeb(response.body),res,{signal:controller.signal});else res.end();

@@ -4,7 +4,7 @@ import {writeFile} from 'node:fs/promises';
 const path='.env.exames.local';
 const content=[
  '# Homologação — não versionar; não usar dados clínicos.',
- 'EXAMES_HOMOLOGATION=true','EXAMES_LIVE_ENABLED=false','EXAMES_REPORTS_ENABLED=false','EXAMES_PDF_OPTIMIZE=false',
+ 'EXAMES_CLINIC_ID=','EXAMES_HOMOLOGATION=true','EXAMES_LIVE_ENABLED=false','EXAMES_REPORTS_ENABLED=false','EXAMES_PDF_OPTIMIZE=false',
  'SUPABASE_URL=https://yowtiubkjsrnihmyblgl.supabase.co','SUPABASE_PUBLISHABLE_KEY=','SUPABASE_STORAGE_SERVICE_ROLE_JWT=',
  'EXAMES_DB_HOST=','EXAMES_DB_USER=','EXAMES_DB_PASSWORD=','EXAMES_DB_CA_FILE=',
  'EXAMES_CPF_LOOKUP_KEY='+randomBytes(32).toString('hex'),'EXAMES_CPF_ENCRYPTION_KEY='+randomBytes(32).toString('hex'),

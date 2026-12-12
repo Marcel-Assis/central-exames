@@ -166,3 +166,5 @@ vite.config.ts.timestamp-*
 
 # Runtime credentials, certificates and clinical files must stay outside Git
 /.env.exames.local
+
+/live-dist/

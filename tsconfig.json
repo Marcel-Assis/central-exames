@@ -17,6 +17,7 @@
     "allowJs": false
   },
   "include": [
-    "src"
+    "src",
+    "live"
   ]
 }
