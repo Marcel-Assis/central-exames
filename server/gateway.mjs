@@ -1,0 +1,83 @@
+// Server-only HTTP handler, adapter-injected. No server is deployed by this module.
+import {protectCpf} from './cpf.mjs';
+const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+const fail=(status,message)=>Object.assign(new Error(message),{status});
+const reply=(status,data)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+function fields(o,allowed){
+ if(!o||typeof o!=='object'||Array.isArray(o)||Object.keys(o).some(k=>!allowed.includes(k)))throw fail(400,'Solicitação inválida');
+}
+async function readBody(req){
+ const reader=req.body?.getReader();if(!reader)throw fail(400,'Solicitação inválida');
+ const chunks=[];let size=0;try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>32768){await reader.cancel();throw fail(413,'Solicitação muito grande')}chunks.push(value)}}finally{reader.releaseLock()}
+ try{return JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{throw fail(400,'Solicitação inválida')}
+}
+export function createAuthVerifier({url,publishableKey,fetcher=fetch,now=()=>Date.now()}){
+ const origin=new URL(url);if(origin.protocol!=='https:'||origin.pathname!=='/'||origin.search||origin.hash||origin.username||origin.password||!publishableKey)throw Error('Configuração Auth inválida');
+ return async token=>{
+  if(typeof token!=='string'||token.length>8192||!/^[-\w]+\.[-\w]+\.[-\w]+$/.test(token))throw fail(401,'Sessão inválida');
+  // Auth validates the original signed access token. Decode only AFTER successful verification.
+  let response;try{response=await fetcher(new URL('/auth/v1/user',origin),{headers:{apikey:publishableKey,Authorization:'Bearer '+token},redirect:'error',signal:AbortSignal.timeout(5000)})}catch{throw fail(503,'Autenticação indisponível')}
+  if(response.status===401||response.status===403)throw fail(401,'Sessão inválida');
+  if(!response.ok)throw fail(503,'Autenticação indisponível');
+  let user,claims;try{user=await response.json();claims=JSON.parse(Buffer.from(token.split('.')[1],'base64url').toString('utf8'))}catch{throw fail(401,'Sessão inválida')}
+  if(!uuid(user?.id)||claims.sub!==user.id||!uuid(claims.session_id)||claims.iss!==origin.origin+'/auth/v1'||claims.role!=='authenticated'||claims.aud!=='authenticated'||user.is_anonymous!==false||claims.is_anonymous!==false||!Number.isFinite(claims.exp)||claims.exp<=now()/1000||!['aal1','aal2'].includes(claims.aal))throw fail(401,'Sessão inválida');
+  return {id:user.id,sessionId:claims.session_id,aal:claims.aal};
+ };
+}
+const queries={
+ register:'select exames_private.gateway_register($1,$2,$3,$4,$5,$6,$7::jsonb) as result',
+ change:'select exames_private.gateway_change($1,$2,$3,$4::jsonb) as result',
+ staff:'select exames_private.gateway_staff_list($1,$2,$3,$4,$5,$6) as result',
+ owner:'select exames_private.gateway_owner_list($1,$2,$3,$4) as result'
+};
+// A pg-compatible pool is provided by the future runtime. Login must only inherit SET ROLE to exames_gateway.
+export function createDbAdapter(pool){
+ return async (identity,operation,args)=>{
+  if(!Object.hasOwn(queries,operation)||!uuid(identity.id)||!uuid(identity.sessionId)||!['aal1','aal2'].includes(identity.aal))throw fail(401,'Sessão inválida');
+  const c=await pool.connect();let discard=false;
+  try{
+   await c.query('begin');await c.query('set local role exames_gateway');
+   await c.query("select set_config('request.jwt.claim.sub',$1,true),set_config('request.jwt.claim.session_id',$2,true),set_config('request.jwt.claim.aal',$3,true)",[identity.id,identity.sessionId,identity.aal]);
+   const r=await c.query(queries[operation],args);await c.query('commit');return r.rows[0].result;
+  }catch(e){try{await c.query('rollback')}catch{discard=true}throw e}finally{c.release(discard)}
+ };
+}
+const stages=['requested','waiting','processing','review','published','cancelled'];
+export function createGateway({verify,run,lookupKey,encryptionKey,keyVersion=1}){
+ if(typeof verify!=='function'||typeof run!=='function'||!Buffer.isBuffer(lookupKey)||lookupKey.length!==32||!Buffer.isBuffer(encryptionKey)||encryptionKey.length!==32||lookupKey.equals(encryptionKey)||!Number.isSafeInteger(keyVersion)||keyVersion<1)throw Error('Configuração incompleta');
+ return async req=>{
+  try{
+   if(req.method!=='POST')return reply(405,{error:'Método não permitido'});
+   if(!/^application\/json(?:\s*;|$)/i.test(req.headers.get('content-type')||''))throw fail(415,'Formato inválido');
+   const token=/^Bearer ([-\w]+\.[-\w]+\.[-\w]+)$/.exec(req.headers.get('authorization')||'')?.[1];if(!token)throw fail(401,'Sessão inválida');
+   const identity=await verify(token);if(!identity||!uuid(identity.id)||!uuid(identity.sessionId)||!['aal1','aal2'].includes(identity.aal))throw fail(401,'Sessão inválida');
+   const body=await readBody(req);fields(body,['clinicId','operation','data']);const {clinicId,operation,data}=body;
+   if(!uuid(clinicId)||!Object.hasOwn(queries,operation))throw fail(400,'Solicitação inválida');
+   if(operation!=='owner'&&identity.aal!=='aal2')throw fail(403,'Acesso negado');
+   let args;
+   if(operation==='register'){
+    fields(data,['cpf','key','payload']);fields(data.payload,['tutor_name','pet_id','pet_name','types','responsible_professional_id','responsible_laboratory_id','requester_id','executor_professional_id','executor_laboratory_id','realized','confirm_duplicate']);
+    if(typeof data.key!=='string'||data.key.length<1||data.key.length>128)throw fail(400,'Solicitação inválida');
+    let p;try{p=protectCpf(data.cpf,clinicId,lookupKey,encryptionKey,keyVersion)}catch{throw fail(400,'CPF inválido')}
+    args=[clinicId,data.key,p.lookup,p.ciphertext,p.last2,p.keyVersion,JSON.stringify(data.payload)];
+   }else if(operation==='change'){
+    fields(data,['examId','version','command']);fields(data.command,['kind','date','stage','reason','professional_id','laboratory_id']);
+    if(!uuid(data.examId)||!Number.isSafeInteger(data.version)||data.version<1)throw fail(400,'Solicitação inválida');
+    args=[clinicId,data.examId,data.version,JSON.stringify(data.command)];
+   }else{
+    fields(data,operation==='staff'?['protocol','cpf','stage','limit','offset']:['petId','limit','offset']);
+    const limit=data.limit??50,offset=data.offset??0;
+    if(!Number.isInteger(limit)||limit<1||limit>100||!Number.isInteger(offset)||offset<0||offset>10000)throw fail(400,'Filtro inválido');
+    if(operation==='staff'){
+     if(data.protocol!=null&&(typeof data.protocol!=='string'||data.protocol.length>64)||data.stage!=null&&!stages.includes(data.stage))throw fail(400,'Filtro inválido');
+     let lookup=null;if(data.cpf!=null){try{lookup=protectCpf(data.cpf,clinicId,lookupKey,encryptionKey,keyVersion).lookup}catch{throw fail(400,'CPF inválido')}}
+     args=[clinicId,data.protocol??null,lookup,data.stage??null,limit,offset];
+    }else{if(data.petId!=null&&!uuid(data.petId))throw fail(400,'Filtro inválido');args=[clinicId,data.petId??null,limit,offset]}
+   }
+   return reply(200,{data:await run(identity,operation,args)});
+  }catch(e){
+   const status=Number.isInteger(e?.status)?e.status:({42501:403,22023:400,'22P02':400,'23505':409,'40001':409,'23503':400,'23514':400})[e?.code]||500;
+   return reply(status,{error:({400:'Solicitação inválida',401:'Sessão inválida',403:'Acesso negado',409:'Conflito; atualize e confira a operação',413:'Solicitação muito grande',415:'Formato inválido',503:'Autenticação indisponível'})[status]||'Não foi possível concluir a operação'});
+  }
+ };
+}
