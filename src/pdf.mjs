@@ -1,5 +1,3 @@
-export const MAX_PDF_BYTES=10*1024*1024;
-export const MAX_SESSION_BYTES=50*1024*1024;
 const ascii=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7e]/g,'?');
 const literal=s=>ascii(s).replace(/[\\()]/g,'\\$&');
 export function samplePdf(reference='DEMO',version=1){
@@ -11,7 +9,7 @@ export function samplePdf(reference='DEMO',version=1){
  return {blob:new Blob([out],{type:'application/pdf'}),name:'exemplo-ficticio.pdf'};
 }
 export async function preparePdf(file){
- if(!(file instanceof Blob)||!file.size||file.size>MAX_PDF_BYTES)throw Error('Selecione um PDF de até 10 MB.');
+ if(!(file instanceof Blob)||!file.size)throw Error('Selecione um PDF não vazio.');
  const name=String(file.name||'documento.pdf');if(!/\.pdf$/i.test(name)||file.type&&file.type!=='application/pdf')throw Error('Somente arquivos PDF.');
  const start=await file.slice(0,8).text(),end=await file.slice(Math.max(0,file.size-2048)).text();
  if(!/^%PDF-\d\.\d/.test(start)||! /%%EOF\s*$/.test(end))throw Error('O arquivo não apresenta uma estrutura básica de PDF válida.');

@@ -1,5 +1,5 @@
 import {initialAdministration,responsibleNames} from './admin.mjs';
-import {samplePdf,MAX_PDF_BYTES,MAX_SESSION_BYTES} from './pdf.mjs';
+import {samplePdf} from './pdf.mjs';
 import {normalize,cpfDigits,validCpf,deadline,urgency} from '../prototype/core.mjs';
 export {normalize,cpfDigits,validCpf,deadline,urgency};
 export const catalog=[{id:'us',name:'Ultrassonografia abdominal',days:2},{id:'he',name:'Hemograma completo',days:1},{id:'bio',name:'Perfil bioquímico',days:2},{id:'rx',name:'Radiografia',days:1},{id:'eco',name:'Ecocardiograma',days:3}];
@@ -53,9 +53,7 @@ export function changeReport(state,id,action,actor,document,reason=''){
  if(!actor.trim())throw Error('Identifique o responsável pela operação.');
  if(action!=='publish'&&(!reason.trim()||reason.trim().length>240))throw Error('Informe o motivo da correção.');
  if(action!=='remove'){
-  if(!(document?.blob instanceof Blob)||document.blob.type!=='application/pdf'||!document.blob.size||document.blob.size>MAX_PDF_BYTES||!document.name)throw Error('Anexe um PDF válido.');
-  const total=state.exams.filter(e=>e.id!==id).reduce((s,e)=>s+(e.document?.blob.size||0),0)+document.blob.size;
-  if(total>MAX_SESSION_BYTES)throw Error('Limite de documentos da sessão atingido.');
+  if(!(document?.blob instanceof Blob)||document.blob.type!=='application/pdf'||!document.blob.size||!document.name)throw Error('Anexe um PDF válido.');
  }
  const at=new Date().toISOString(),history=(exam.reportHistory||[]).map(v=>v.state==='published'?{...v,state:'withdrawn',withdrawnAt:at}:v);
  const version=exam.version+(action==='remove'?0:1);

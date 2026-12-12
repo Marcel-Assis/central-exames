@@ -28,7 +28,11 @@ const queries={
  register:'select exames_private.gateway_register($1,$2,$3,$4,$5,$6,$7::jsonb) as result',
  change:'select exames_private.gateway_change($1,$2,$3,$4::jsonb) as result',
  staff:'select exames_private.gateway_staff_list($1,$2,$3,$4,$5,$6) as result',
- owner:'select exames_private.gateway_owner_list($1,$2,$3,$4) as result'
+ owner:'select exames_private.gateway_owner_list($1,$2,$3,$4) as result',
+ reportStage:'select exames_private.gateway_report_stage($1,$2,$3,$4,$5) as result',
+ reportFinalize:'select exames_private.gateway_report_finalize($1,$2,$3,$4,$5,$6,$7) as result',
+ reportWithdraw:'select exames_private.gateway_report_withdraw($1,$2,$3,$4) as result',
+ reportRead:'select exames_private.gateway_report_read($1,$2,$3,$4,$5) as result'
 };
 // A pg-compatible pool is provided by the future runtime. Login must only inherit SET ROLE to exames_gateway.
 export function createDbAdapter(pool){
@@ -52,7 +56,7 @@ export function createGateway({verify,run,lookupKey,encryptionKey,keyVersion=1})
    const token=/^Bearer ([-\w]+\.[-\w]+\.[-\w]+)$/.exec(req.headers.get('authorization')||'')?.[1];if(!token)throw fail(401,'Sessão inválida');
    const identity=await verify(token);if(!identity||!uuid(identity.id)||!uuid(identity.sessionId)||!['aal1','aal2'].includes(identity.aal))throw fail(401,'Sessão inválida');
    const body=await readBody(req);fields(body,['clinicId','operation','data']);const {clinicId,operation,data}=body;
-   if(!uuid(clinicId)||!Object.hasOwn(queries,operation))throw fail(400,'Solicitação inválida');
+   if(!uuid(clinicId)||!['register','change','staff','owner'].includes(operation))throw fail(400,'Solicitação inválida');
    if(operation!=='owner'&&identity.aal!=='aal2')throw fail(403,'Acesso negado');
    let args;
    if(operation==='register'){
