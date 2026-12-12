@@ -35,3 +35,5 @@
 - D21 técnica: etapa operacional independente da urgência calculada. Solicitado -> espera opcional -> processamento; revisão opcional com retorno motivado; publicação direta após realização para minimizar cliques; retirada retorna revisão. Cancelamento terminal. Motivo obrigatório na mudança manual de etapa. Prazo não muda em mudança de etapa. Sem exigir atualização manual de cada exame quando laudo já estiver pronto.
 
 - D22 técnica: demo distribuível em HTML autônomo gerado do mesmo build e testado via file://. Não implantar publicamente, não persistir dados, não usar informações reais; artefatos do CI expiram em 30 dias. Evidência visual automatizada não substitui inspeção humana ou teste em dispositivos físicos.
+
+- D23 aprovada: retomar integração no projeto exclusivo central-exames da segunda conta, sem alterar outros projetos. Técnica: schema exames_private sem grants de cliente e RLS forçada, fail closed até API autorizada. CPF lookup HMAC e ciphertext, sem CPF em texto puro. Migração remota via MCP; SQL versionado antes de aplicar. Permissões funcionais e identidade segura permanecem pendentes.
