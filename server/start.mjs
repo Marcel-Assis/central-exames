@@ -1,0 +1,26 @@
+// Explicitly launched local homologation server; no automatic production deployment.
+import {createRequire} from 'node:module';
+import {databaseOptions,checkDatabase} from './db-config.mjs';
+import {createScanner,checkScanner} from './scanner.mjs';
+import {createHttpBridge} from './http-bridge.mjs';
+import {createRuntime} from './runtime.mjs';
+import {qpdf} from './pdf-optimizer.mjs';
+let pool,server;
+async function main(){
+ const env=process.env;
+ if(env.EXAMES_LIVE_ENABLED!=='true'||env.EXAMES_HOMOLOGATION!=='true'||env.SUPABASE_URL!=='https://yowtiubkjsrnihmyblgl.supabase.co')throw Error('Ambiente de homologação não habilitado');
+ if(process.getuid?.()===0)throw Error('Não executar como root');
+ const port=Number(env.EXAMES_PORT||8787);if(!Number.isInteger(port)||port<1024||port>65535)throw Error('Porta inválida');
+ const require=createRequire(import.meta.url),{Pool}=require(env.EXAMES_PG_MODULE||'pg');
+ pool=new Pool(await databaseOptions(env));pool.on('error',()=>console.error('Conexão ociosa indisponível'));
+ await checkDatabase(pool);
+ if(env.EXAMES_REPORTS_ENABLED==='true')await checkScanner();
+ if(env.EXAMES_PDF_OPTIMIZE==='true')await qpdf(['--version']);
+ const handler=createRuntime({env,pool,scan:createScanner()});
+ server=createHttpBridge(handler,{origin:env.EXAMES_ORIGIN||'http://127.0.0.1:'+port});
+ await new Promise((ok,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',ok)});
+ console.log('Central de Exames — homologação local: http://127.0.0.1:'+port);
+ const stop=()=>{server.close(()=>pool.end().finally(()=>process.exit(0)));setTimeout(()=>process.exit(1),10000).unref()};
+ process.once('SIGTERM',stop);process.once('SIGINT',stop);
+}
+main().catch(async()=>{console.error('Inicialização bloqueada. Confira configuração, dependências, TLS, credenciais e papel do banco.');if(pool)await pool.end().catch(()=>{});process.exitCode=1});

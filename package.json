@@ -15,7 +15,9 @@
     "test:e2e": "npm run demo:pack && playwright test",
     "audit": "npm audit --audit-level=low",
     "demo:pack": "node scripts/pack-demo.mjs",
-    "demo:build": "npm run build && npm run demo:pack"
+    "demo:build": "npm run build && npm run demo:pack",
+    "runtime:init": "node scripts/init-runtime.mjs",
+    "runtime:start": "node --env-file=.env.exames.local server/start.mjs"
   },
   "dependencies": {
     "react": "19.2.4",

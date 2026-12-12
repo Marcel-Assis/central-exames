@@ -25,3 +25,6 @@ Repositório público: nunca publicar dados de tutores, PDFs reais, segredos ou 
 
 ## Demonstração sem instalação
 Depois de um CI aprovado, baixe `central-exames-demonstracao` na seção Artifacts da execução do GitHub Actions (login GitHub, validade de 30 dias). Extraia o ZIP e abra `Central-de-Exames.html` no Chrome/Edge. Para gerar localmente: `npm ci` e `npm run demo:build`. O teste E2E empacota o build existente antes de rodar. Nenhuma publicação ou servidor externo. Capturas reais da execução ficam no artefato `central-exames-capturas`. Apenas dados fictícios; recarregar perde tudo.
+
+## Backend de homologação
+Consulte [ambiente de execução](docs/ambiente.md). Ainda sem credenciais provisionadas, sem autenticação real e sem deploy. Não utilize dados clínicos.

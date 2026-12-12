@@ -21,7 +21,9 @@ jobs:
       - name: Auditoria de dependências
         run: npm run audit
       - name: QPDF para testes de otimização
-        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends qpdf && qpdf --version
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends qpdf node-pg && qpdf --version
+      - name: Verificar driver PostgreSQL do sistema
+        run: NODE_PATH=/usr/share/nodejs node -e "const {Pool}=require('/usr/share/nodejs/pg'); if(typeof Pool!=='function') process.exit(1); console.log('Driver PostgreSQL disponível')"
       - run: npm run verificar
       - run: npx --no-install playwright install --with-deps --only-shell chromium
       - run: npm run test:e2e
