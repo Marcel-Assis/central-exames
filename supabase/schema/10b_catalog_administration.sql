@@ -28,7 +28,7 @@ begin
  if jsonb_typeof(p_command) is distinct from 'object' or exists(select 1 from jsonb_object_keys(p_command) x where x not in ('kind','id','name','active','days','business_days','type_id','professional_id','laboratory_id','day','description')) then raise exception using errcode='22023',message='Configuração inválida';end if;
  k:=p_command->>'kind';rid:=(p_command->>'id')::uuid;n:=nullif(trim(p_command->>'name'),'');enabled:=(p_command->>'active')::boolean;v_days:=(p_command->>'days')::integer;business:=(p_command->>'business_days')::boolean;
  if k in ('type','professional','laboratory') then
- if n is null or enabled is null or length(n)>case when k='type' then 120 else 100 end then raise exception using errcode='22023',message='Cadastro inválido';end if;
+ if n is null or enabled is null or length(n)>(case when k='type' then 120 else 100 end) then raise exception using errcode='22023',message='Cadastro inválido';end if;
  if k='type' then
  if v_days is null or v_days not between 0 and 365 or business is null then raise exception using errcode='22023',message='Prazo inválido';end if;
  if rid is null then insert into exames_private.exam_types(clinic_id,name,days,business_days,active) values(p_clinic,n,v_days,business,enabled) returning id into entity;
