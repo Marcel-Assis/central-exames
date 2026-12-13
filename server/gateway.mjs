@@ -36,6 +36,7 @@ const queries={
  ownerProofIssue:'select exames_private.gateway_owner_proof_issue($1,$2,$3,$4,$5) as result',
  ownerRevoke:'select exames_private.gateway_owner_revoke($1,$2,$3) as result',
  ownerProofClaim:'select exames_private.gateway_owner_proof_claim($1,$2,$3,$4) as result',
+ ownerProvisionClaim:'select exames_private.gateway_owner_provision_claim($1,$2) as result',
  ownerContext:'select exames_private.gateway_owner_context($1) as result',
  catalog:'select exames_private.gateway_catalog($1) as result',
  catalogSave:'select exames_private.gateway_catalog_save($1,$2,$3::jsonb) as result',
@@ -63,7 +64,7 @@ export function createDbAdapter(pool){
  };
 }
 const stages=['requested','waiting','processing','review','published','cancelled'];
-export function createGateway({verify,run,lookupKey,encryptionKey,keyVersion=1,proofKey=null}){
+export function createGateway({verify,run,lookupKey,encryptionKey,keyVersion=1,proofKey=null,provisionOwner=null}){
  if(typeof verify!=='function'||typeof run!=='function'||!Buffer.isBuffer(lookupKey)||lookupKey.length!==32||!Buffer.isBuffer(encryptionKey)||encryptionKey.length!==32||lookupKey.equals(encryptionKey)||!Number.isSafeInteger(keyVersion)||keyVersion<1)throw Error('Configuração incompleta');
  return async req=>{
   try{
@@ -116,7 +117,12 @@ export function createGateway({verify,run,lookupKey,encryptionKey,keyVersion=1,p
      args=[clinicId,data.protocol??null,lookup,data.stage??null,limit,offset];
     }else{if(data.petId!=null&&!uuid(data.petId))throw fail(400,'Filtro inválido');args=[clinicId,data.petId??null,limit,offset]}
    }
-   return reply(200,{data:await run(identity,operation,args)});
+   const result=await run(identity,operation,args);
+   if(operation==='register'&&uuid(result?.tutor_id)&&typeof provisionOwner==='function'){
+    let account='queued';try{account=await provisionOwner(identity,clinicId,result.tutor_id)}catch{}
+    return reply(200,{data:{...result,owner_account:['linked','existing','queued','attention'].includes(account)?account:'queued'}});
+   }
+   return reply(200,{data:result});
   }catch(e){
    const status=Number.isInteger(e?.status)?e.status:({42501:403,22023:400,'22P02':400,'23505':409,'40001':409,'23503':400,'23514':400})[e?.code]||500;
    return reply(status,{error:({400:'Solicitação inválida',401:'Sessão inválida',403:'Acesso negado',409:'Conflito; atualize e confira a operação',413:'Solicitação muito grande',415:'Formato inválido',503:'Autenticação indisponível'})[status]||'Não foi possível concluir a operação'});

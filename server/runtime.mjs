@@ -2,6 +2,7 @@
 import {createAuthVerifier,createDbAdapter,createGateway} from './gateway.mjs';
 import {createStorage} from './storage.mjs';
 import {createReportUploader} from './report-upload.mjs';
+import {createPendingAccountAdmin,createOwnerProvisioner} from './owner-provision.mjs';
 import {createReportRoutes} from './report-routes.mjs';
 const key=s=>{if(typeof s!=='string'||!/^[0-9a-f]{64}$/i.test(s))throw Error('Chave de CPF ausente');return Buffer.from(s,'hex')};
 export function createRuntime({env,pool,scan,fetcher=fetch}){
@@ -10,7 +11,8 @@ export function createRuntime({env,pool,scan,fetcher=fetch}){
  const verify=createAuthVerifier({url:env.SUPABASE_URL,publishableKey:env.SUPABASE_PUBLISHABLE_KEY,fetcher}),run=createDbAdapter(pool);
  const proofKey=env.EXAMES_OWNER_PROOF_HOMOLOGATION==='true'?key(env.EXAMES_OWNER_PROOF_KEY):null;
  if(proofKey&&(proofKey.equals(lookupKey)||proofKey.equals(encryptionKey)))throw Error('Chaves devem ser independentes');
- const api=createGateway({verify,run,lookupKey,encryptionKey,proofKey});
+ const provisionOwner=env.EXAMES_OWNER_AUTO_PROVISION_HOMOLOGATION==='true'&&env.EXAMES_HOMOLOGATION==='true'?createOwnerProvisioner({run,createPending:createPendingAccountAdmin({url:env.SUPABASE_URL,adminJwt:env.SUPABASE_AUTH_ADMIN_JWT,fetcher})}):null;
+ const api=createGateway({verify,run,lookupKey,encryptionKey,proofKey,provisionOwner});
  const storage=createStorage({url:env.SUPABASE_URL,serviceRoleJwt:env.SUPABASE_STORAGE_SERVICE_ROLE_JWT,fetcher});
  const upload=createReportUploader({run,storage,scan,optimize:env.EXAMES_PDF_OPTIMIZE==='true'});
  const reports=createReportRoutes({verify,run,upload,storage,enabled:env.EXAMES_REPORTS_ENABLED==='true'});
