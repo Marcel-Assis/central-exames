@@ -1,0 +1,46 @@
+do $test$
+declare c uuid:=gen_random_uuid(); other uuid:=gen_random_uuid(); staff uuid:=gen_random_uuid(); tutor uuid:=gen_random_uuid(); tid uuid:=gen_random_uuid(); jid uuid:=gen_random_uuid(); sid uuid:=gen_random_uuid(); olds uuid:=gen_random_uuid(); h bytea:=decode(repeat('ab',32),'hex'); marker bytea:=decode(repeat('cd',32),'hex'); r jsonb; op uuid; n int:=0;
+begin
+ begin
+ grant exames_gateway to postgres with inherit false,set true;
+ grant exames_owner_login to postgres with inherit false,set true;
+ insert into auth.users(id,email,email_confirmed_at,is_anonymous) values(staff,staff::text||'@example.invalid',now(),false);
+ insert into auth.users(id,email,email_confirmed_at,is_anonymous,raw_app_meta_data) values(tutor,'tutor-'||jid::text||'@central-exames.invalid',now(),false,jsonb_build_object('exames_provision_job',jid::text,'exames_kind','tutor_pending'));
+ insert into auth.sessions(id,user_id,aal,not_after,created_at) values(sid,staff,'aal2',now()+interval '1 hour',now()-interval '1 minute'),(olds,tutor,'aal1',now()+interval '1 hour',now()-interval '1 minute');
+ insert into exames_private.clinics(id,name) values(c,'Ficticia'),(other,'Outra');
+ insert into exames_private.memberships(clinic_id,auth_user_id,display_name,role) values(c,staff,'Ficticio','desk');
+ insert into exames_private.membership_permissions(clinic_id,auth_user_id,permission) values(c,staff,'manage');
+ insert into exames_private.tutors(clinic_id,id,cpf_lookup,cpf_ciphertext,cpf_last2) values(c,tid,h,decode(repeat('cd',39),'hex'),'00');
+ insert into exames_private.owner_provision_jobs(clinic_id,tutor_id,id,created_by,linked_at) values(c,tid,jid,staff,now());
+ insert into exames_private.tutor_accounts(clinic_id,tutor_id,auth_user_id,identity_state) values(c,tid,tutor,'pending');
+ perform set_config('request.jwt.claim.sub',staff::text,true);perform set_config('request.jwt.claim.session_id',sid::text,true);perform set_config('request.jwt.claim.aal','aal2',true);
+ set local role exames_gateway;
+ begin perform exames_private.gateway_owner_assisted_begin(c,tid,h,'activate',marker,false);raise exception 'no confirmation';exception when invalid_parameter_value then n:=n+1;end;
+ begin perform exames_private.gateway_owner_assisted_begin(c,tid,marker,'activate',marker,true);raise exception 'wrong cpf';exception when insufficient_privilege then n:=n+1;end;
+ begin perform exames_private.gateway_owner_assisted_begin(other,tid,h,'activate',marker,true);raise exception 'cross clinic';exception when insufficient_privilege then n:=n+1;end;
+ r:=exames_private.gateway_owner_assisted_begin(c,tid,h,'activate',marker,true);op:=(r->>'proof_id')::uuid;if op is null or r->>'id'<>tutor::text then raise exception 'claim';end if;n:=n+1;
+ begin perform exames_private.gateway_owner_assisted_begin(c,tid,h,'activate',marker,true);raise exception 'duplicate';exception when serialization_failure then n:=n+1;end;
+ if exames_private.gateway_owner_assisted_finish(c,tid,h,'activate',op,staff) then raise exception 'wrong auth id';end if;n:=n+1;
+ if not exames_private.gateway_owner_assisted_finish(c,tid,h,'activate',op,tutor) then raise exception 'finish';end if;n:=n+1;
+ if exames_private.gateway_owner_assisted_finish(c,tid,h,'activate',op,tutor) then raise exception 'replay';end if;n:=n+1;
+ set local role exames_owner_login;
+ if exames_private.owner_login_resolve(c,h) is null then raise exception 'verified login';end if;n:=n+1;
+ reset role;
+ perform set_config('request.jwt.claim.sub',tutor::text,true);perform set_config('request.jwt.claim.session_id',olds::text,true);perform set_config('request.jwt.claim.aal','aal1',true);
+ set local role exames_gateway;
+ begin perform exames_private.gateway_owner_context(c);raise exception 'old session';exception when insufficient_privilege then n:=n+1;end;
+ perform set_config('request.jwt.claim.sub',staff::text,true);perform set_config('request.jwt.claim.session_id',sid::text,true);perform set_config('request.jwt.claim.aal','aal2',true);
+ r:=exames_private.gateway_owner_assisted_begin(c,tid,h,'recover',marker,true);op:=(r->>'proof_id')::uuid;
+ if op is null then raise exception 'recover';end if;n:=n+1;
+ perform exames_private.gateway_owner_revoke(c,tid,'Teste revogacao');
+ if exames_private.gateway_owner_assisted_finish(c,tid,h,'recover',op,tutor) then raise exception 'revocation bypass';end if;n:=n+1;
+ reset role;
+ if (select identity_state from exames_private.tutor_accounts where clinic_id=c and tutor_id=tid)<>'revoked' then raise exception 'revoked';end if;n:=n+1;
+ if (select count(*) from exames_private.audit_events where clinic_id=c and action='owner_assisted_started')<>2 or (select count(*) from exames_private.audit_events where clinic_id=c and action='owner_assisted_completed')<>1 then raise exception 'audit';end if;n:=n+1;
+ if has_function_privilege('exames_gateway','exames_private.gateway_owner_proof_issue(uuid,uuid,text,bytea,boolean)','EXECUTE') or has_function_privilege('exames_owner_login','exames_private.owner_activation_begin(uuid,bytea,uuid,text,bytea)','EXECUTE') or has_function_privilege('authenticated','exames_private.gateway_owner_assisted_begin(uuid,uuid,bytea,text,bytea,boolean)','EXECUTE') then raise exception 'grants';end if;n:=n+1;
+ if n<>15 then raise exception 'count %',n;end if;
+ raise exception using errcode='P7777',message='rollback';
+ exception when sqlstate 'P7777' then null;
+ end;
+end $test$;
+select '15 assisted activation checks passed' as result,(select count(*) from exames_private.owner_proofs) as proofs,(select count(*) from auth.users) as users;
