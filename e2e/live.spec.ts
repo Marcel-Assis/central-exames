@@ -6,10 +6,10 @@ test('connected UI: login, MFA, authorized queue and explicit realization',async
  await page.route('**/api/auth',async r=>{const d=r.request().postDataJSON();if(d.operation==='login'){await r.fulfill({json:{data:{accessToken:'a.b.c',aal:'aal1',factors:[{id:prof,name:'Demo'}]}}})}else if(d.operation==='verify'){expect(d.code).toBe('123456');await r.fulfill({json:{data:{accessToken:'d.e.f',aal:'aal2',factors:[]}}})}else await r.fulfill({json:{data:{ok:true}}})});
  await page.route('**/api/exams',async r=>{expect(r.request().headers().authorization).toBe('Bearer d.e.f');const d=r.request().postDataJSON();expect(d.clinicId).toBe(clinic);let data:any;
  if(d.operation==='context')data={clinic:{id:clinic,name:'Clínica fictícia',timezone:'America/Sao_Paulo'},staff:{name:'Recepção demo',role:'desk',permissions:['register']},types:[{id:type,name:'Hemograma'}],professionals:[{id:prof,name:'Dra. Demo'}],laboratories:[]};
- else if(d.operation==='staff'){exams++;data=registered?[{id:pet,protocol:'EX-DEMO',pet_name:'Thor',tutor_name:'Tutor demo',cpf_last2:'25',exam_name:'Hemograma',stage:'requested',due_date:null,version:1,responsible:'Dra. Demo',report_id:null}]:[]}
+ else if(d.operation==='queue'){exams++;data=registered?[{id:pet,protocol:'EX-DEMO',pet_name:'Thor',tutor_name:'Tutor demo',cpf_last2:'25',exam_name:'Hemograma',stage:'requested',due_date:null,version:1,responsible:'Dra. Demo',report_id:null}]:[]}
  else if(d.operation==='lookup')data={found:true,tutor:{name:'Tutor demo'},pets:[{id:pet,name:'Thor'}]};
  else if(d.operation==='register'){registered=d.data;data={ok:true}}else throw Error('unexpected');
- await r.fulfill({json:{data}});
+ if(d.operation==='queue')data={rows:data,total:data.length,counts:{}};await r.fulfill({json:{data}});
  });
  await page.goto('http://127.0.0.1:4174/');await page.getByLabel('E-mail').fill('staff@example.invalid');await page.getByLabel('Senha',{exact:true}).fill('fake-password');await page.getByRole('button',{name:'Entrar',exact:true}).click();await expect(page.getByRole('heading',{name:'Verificação em duas etapas'})).toBeVisible();expect(exams).toBe(0);
  await page.getByLabel('Código de seis dígitos').fill('123456');await page.getByRole('button',{name:'Verificar e entrar'}).click();await expect(page.getByRole('heading',{name:'Exames',exact:true})).toBeVisible();

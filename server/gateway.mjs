@@ -29,6 +29,9 @@ const queries={
  change:'select exames_private.gateway_change($1,$2,$3,$4::jsonb) as result',
  staff:'select exames_private.gateway_staff_list($1,$2,$3,$4,$5,$6) as result',
  owner:'select exames_private.gateway_owner_list($1,$2,$3,$4) as result',
+ queue:'select exames_private.gateway_queue($1,$2,$3::jsonb,$4,$5) as result',
+ record:'select exames_private.gateway_record($1,$2) as result',
+ recordUpdate:'select exames_private.gateway_record_update($1,$2,$3,$4,$5::jsonb) as result',
  context:'select exames_private.gateway_context($1) as result',
  lookup:'select exames_private.gateway_lookup($1,$2) as result',
  reportPreflight:'select exames_private.gateway_report_preflight($1,$2,$3) as result',
@@ -59,10 +62,13 @@ export function createGateway({verify,run,lookupKey,encryptionKey,keyVersion=1})
    const token=/^Bearer ([-\w]+\.[-\w]+\.[-\w]+)$/.exec(req.headers.get('authorization')||'')?.[1];if(!token)throw fail(401,'Sessão inválida');
    const identity=await verify(token);if(!identity||!uuid(identity.id)||!uuid(identity.sessionId)||!['aal1','aal2'].includes(identity.aal))throw fail(401,'Sessão inválida');
    const body=await readBody(req);fields(body,['clinicId','operation','data']);const {clinicId,operation,data}=body;
-   if(!uuid(clinicId)||!['register','change','staff','owner','context','lookup'].includes(operation))throw fail(400,'Solicitação inválida');
+   if(!uuid(clinicId)||!['register','change','staff','owner','context','lookup','queue','record','recordUpdate'].includes(operation))throw fail(400,'Solicitação inválida');
    if(operation!=='owner'&&identity.aal!=='aal2')throw fail(403,'Acesso negado');
    let args;
-   if(operation==='context'){fields(data,[]);args=[clinicId]}
+   if(operation==='record'){fields(data,['tutorId']);if(!uuid(data.tutorId))throw fail(400,'Cadastro inválido');args=[clinicId,data.tutorId]}
+   else if(operation==='recordUpdate'){fields(data,['tutorId','petId','version','record']);fields(data.record,['name','species','breed']);if(!uuid(data.tutorId)||data.petId!=null&&!uuid(data.petId)||!Number.isSafeInteger(data.version)||data.version<1)throw fail(400,'Cadastro inválido');args=[clinicId,data.tutorId,data.petId??null,data.version,JSON.stringify(data.record)]}
+   else if(operation==='queue'){fields(data,['cpf','tutor','pet','protocol','stage','urgency','from','to','responsible','limit','offset']);const {cpf,limit=50,offset=0,...filters}=data;if(!Number.isInteger(limit)||limit<1||limit>100||!Number.isInteger(offset)||offset<0||offset>10000||Object.values(filters).some(v=>typeof v!=='string'||v.length>120))throw fail(400,'Filtro inválido');let lookup=null;if(cpf!=null){try{lookup=protectCpf(cpf,clinicId,lookupKey,encryptionKey,keyVersion).lookup}catch{throw fail(400,'CPF inválido')}}args=[clinicId,lookup,JSON.stringify(filters),limit,offset]}
+   else if(operation==='context'){fields(data,[]);args=[clinicId]}
    else if(operation==='lookup'){fields(data,['cpf']);let lookup;try{lookup=protectCpf(data.cpf,clinicId,lookupKey,encryptionKey,keyVersion).lookup}catch{throw fail(400,'CPF inválido')}args=[clinicId,lookup]}
    else if(operation==='register'){
     fields(data,['cpf','key','payload']);fields(data.payload,['tutor_name','pet_id','pet_name','types','responsible_professional_id','responsible_laboratory_id','requester_id','executor_professional_id','executor_laboratory_id','realized','confirm_duplicate']);
