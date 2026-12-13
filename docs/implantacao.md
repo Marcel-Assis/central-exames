@@ -31,3 +31,7 @@ Responsável: operador autorizado pela clínica. Escolher uma máquina Linux Deb
 
 ## Decisão de implantação
 Após G1–G7, aprovar host, domínio, HTTPS, isolamento de scanner, capacidade, monitoramento, rate limiting, gestão de chaves, política de retenção, backup automático e procedimento de recuperação. Sem aprovação não habilitar dados reais. Deploy de produção não foi executado. Em incidente, interromper acesso, preservar evidências e fila, revogar credenciais comprometidas de forma controlada; não apagar storage nem restaurar sobre produção.
+
+
+## Lote 19A — adaptação Cloudflare Workers (núcleo)
+18 CI 49120567412 aprovado. Nova decisão: migrar para stack do Homya com recursos separados, sem VPS. Núcleo edge e pool injetável reutilizam gateway/Auth/CPF, SET LOCAL, verificação de papel por transação, proteção de origem, clinic_id, headers, rate binding e feature flags; PDF, tutor e sync bloqueados no edge até adaptação. Testes mockados incluídos, CI pendente. Registry npm inacessível no ambiente local (EAI_AGAIN), sem driver/bundle/configuração CF definitiva, nenhum deploy ou recurso criado. Hyperdrive deverá ter cache desligado; confirmar TLS e permissões reais. Docs/cloudflare-migracao.md registra dependências e próximos passos. Sem mudanças no banco ou Homya, sem custo.

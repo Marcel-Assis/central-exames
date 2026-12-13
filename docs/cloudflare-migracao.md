@@ -1,0 +1,14 @@
+# Migração para Cloudflare — 19A
+
+Decisão de Marcel: mesma stack do Homya, com recursos independentes: GitHub, Cloudflare Worker e Supabase existente. Prioridade custo zero, sem contratar VPS. O runtime Linux permanece referência de testes e contingência, não é o destino escolhido.
+
+Implementado núcleo worker/core.mjs e adaptador worker/db.mjs, sem dependência de filesystem, servidor HTTP Node ou processos nativos. Reaproveita gateway, Auth e CPF. Valida projeto, origem HTTPS, clínica única, flags, rate-limit binding por IP (proteção regional aproximada, não limite global). Transações abrem cliente por operação, verificam session_user e current_user no BEGIN, preservam SET LOCAL role e claims. Configuração e páginas com CSP/no-store. Fila local pode ser habilitada com chave independente. PDF, login tutor, auto-provisionamento, sincronização realtime e upload continuam explicitamente bloqueados neste núcleo; consulta periódica de equipe permanece no frontend. Não liberar dados reais.
+
+## Integração ainda pendente
+- Usar Cloudflare CLI cf em projeto novo (Node >=22.18). Driver pg >=8.16.3 com versão e lockfile revisados; não instalar versão flutuante. O ambiente de execução desta conversa não resolveu registry.npmjs.org, portanto não gerou lockfile nem bundle. Criar entrypoint que importa Client de pg e exporta createWorker({makeClient:connectionString=>new Client({connectionString})}), configurar compatibilidade Node, assets live-dist com run_worker_first true, ASSETS, HYPERDRIVE, AUTH_LIMIT/API_LIMIT, segredos e origem. Não publicar core sozinho. Testar runtime real.
+- Hyperdrive exclusivo com papel exames_api_login, TLS validado para origem e cache de consulta desabilitado, sem credencial postgres; confirmar transações e isolamento de claims/roles. Não reutilizar conexão/secret do Homya. A conta ainda não possui credencial runtime provisionada.
+- Rate-limit regional não é garantia global. Login CPF necessita limitação persistente por identificador e proteção contra enumeração; não habilitar antes disso.
+- 19B: Realtime/alternativa segura e uploads em staging privado, verificação real de bytes e scanner. Não desativar o scanner para publicar; QPDF opcional, preservar original. O Worker não executa ClamAV/QPDF nativos. Avaliar solução sem custo e limites de armazenamento; manter publicação bloqueada se não houver scanner adequado.
+- 19C: bundle, CI e homologação, bindings/segredos, MFA, fluxo completo e backup. Sem deploy, alterações remotas ou custo nesta fase.
+
+Referências: https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/ ; https://developers.cloudflare.com/hyperdrive/concepts/connection-pooling/ ; https://developers.cloudflare.com/hyperdrive/concepts/query-caching/ ; https://developers.cloudflare.com/workers/static-assets/binding/ ; https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/ .
