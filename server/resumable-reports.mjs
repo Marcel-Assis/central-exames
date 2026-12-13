@@ -3,6 +3,8 @@ import {mkdir,lstat,statfs,readdir,readFile,writeFile,rename,rm,open,utimes} fro
 import {join,isAbsolute} from 'node:path';
 import {createHash,createCipheriv,createDecipheriv,randomBytes} from 'node:crypto';
 const CHUNK=2*1024*1024,TTL=24*60*60*1000;
+// Completed receipts are retained independently of active transfer slots.
+const MAX_ACTIVE=32,MAX_RECEIPTS=2048;
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
 const hex=v=>typeof v==='string'&&/^[0-9a-f]{64}$/.test(v);
 const fail=status=>Object.assign(Error('Operação indisponível'),{status});
@@ -19,7 +21,7 @@ export function createResumableRoutes({verify,run,upload,root,key,enabled=false,
  const rootCheck=async()=>{const s=await lstat(root);if(!s.isDirectory()||s.isSymbolicLink()||(s.mode&0o077)!==0||(process.getuid&&s.uid!==process.getuid()))throw fail(503)};
  const reserve=async n=>{const s=await statfs(root);if(s.bavail*s.bsize<n+64*1024*1024)throw fail(507)};
  const sweep=async()=>{if(now()-sweepTime<60000)return;sweepTime=now();for(const e of await readdir(root,{withFileTypes:true})){if(!e.isDirectory()||!/^[-a-f0-9]{36}$/.test(e.name)||busy.has(e.name))continue;const path=join(root,e.name),s=await lstat(path);if(now()-s.mtimeMs>TTL&&!busy.has(e.name)){busy.add(e.name);try{await rm(path,{recursive:true,force:true})}finally{busy.delete(e.name)}}}};
- return async req=>{
+ const handle=async req=>{
   let id,locked=false,assembled;
   try{
    if(!enabled)throw fail(503);if(req.method!=='POST')throw fail(405);
@@ -52,7 +54,9 @@ export function createResumableRoutes({verify,run,upload,root,key,enabled=false,
    if(!raw){
     if(action!=='status')throw fail(409);
     // Global temporary-session bound; no arbitrary per-file size limit.
-    if((await readdir(root,{withFileTypes:true})).filter(x=>x.isDirectory()).length>=32)throw fail(429);
+    const entries=(await readdir(root,{withFileTypes:true})).filter(x=>x.isDirectory()&&uuid(x.name));let active=0,receipts=0;
+    for(const entry of entries){if(await optional(join(root,entry.name,'done.enc')))receipts++;else active++;}
+    if(active>=MAX_ACTIVE||receipts>=MAX_RECEIPTS)throw fail(429);
     await mkdir(dir,{mode:0o700,recursive:true});await atomic(metaPath,seal(key,id+':meta',Buffer.from(metaText)));
    }
    await utimes(dir,new Date(),new Date());
@@ -75,9 +79,13 @@ export function createResumableRoutes({verify,run,upload,root,key,enabled=false,
    // Mandatory scanner, storage hash verification, and transactional version checks live here.
    await upload({identity,clinicId,examId,version,source:assembled,confirmed:true,reason});
    await atomic(receiptPath,seal(key,id+':done',Buffer.from('confirmed')));
+   await utimes(dir,new Date(),new Date());
    for(let i=0;i<index;i++)await rm(join(dir,'part-'+i),{force:true});
    return response(200,{data:{complete:true,offset:size}});
   }catch(e){const status=[400,401,403,404,405,409,413,429,503,507].includes(e?.status)?e.status:({42501:403,22023:400,'40001':409,'23505':409,'22P02':400,ENOSPC:507})[e?.code]||500;return response(status,{error:'Não foi possível concluir o envio.'})}
   finally{if(assembled)await rm(assembled,{force:true}).catch(()=>{});if(locked)busy.delete(id)}
  };
+ // Called only from the trusted single-process runtime, never a browser route.
+ handle.cleanup=async()=>{if(!enabled)return;await rootCheck();await sweep()};
+ return handle;
 }

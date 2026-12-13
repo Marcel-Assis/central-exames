@@ -6,9 +6,9 @@ export function createStorage({url,serviceRoleJwt,fetcher=fetch}){
  const path=(key,read=false)=>{if(!keyPattern.test(key))throw Error('Objeto inválido');return new URL('/storage/v1/object/'+(read?'authenticated/':'')+'central-exames-laudos/'+key,origin)};
  const headers={apikey:serviceRoleJwt,Authorization:'Bearer '+serviceRoleJwt};
  const request=(key,read,options)=>fetcher(path(key,read),{...options,headers:{...headers,...options.headers},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(180000)});
- const read=async key=>{const r=await request(key,true,{method:'GET',headers:{'Accept-Encoding':'identity'}});if(!r.ok||!r.body)throw Error('Arquivo indisponível');return r};
+ const read=async key=>{const r=await request(key,true,{method:'GET',headers:{'Accept-Encoding':'identity'}});if(!r.ok||!r.body){await r.body?.cancel();throw Error('Arquivo indisponível')}return r};
  return {
-  async put(key,source){const s=await stat(source);if(!s.isFile()||s.size<=0)throw Error('Documento inválido');const body=createReadStream(source);try{const r=await request(key,false,{method:'POST',body,duplex:'half',headers:{'Content-Type':'application/pdf','Content-Length':String(s.size),'x-upsert':'false','Cache-Control':'no-store'}});if(!r.ok)throw Object.assign(Error('Falha no armazenamento'),{status:r.status===413?413:503});await r.body?.cancel()}finally{body.destroy()}},
+  async put(key,source){const s=await stat(source);if(!s.isFile()||s.size<=0)throw Error('Documento inválido');const body=createReadStream(source);try{const r=await request(key,false,{method:'POST',body,duplex:'half',headers:{'Content-Type':'application/pdf','Content-Length':String(s.size),'x-upsert':'false','Cache-Control':'no-store'}});if(!r.ok){await r.body?.cancel();throw Object.assign(Error('Falha no armazenamento'),{status:r.status===413?413:503})}await r.body?.cancel()}finally{body.destroy()}},
   async verify(key,checksum,bytes){const r=await read(key),h=createHash('sha256');let n=0;for await(const chunk of r.body){n+=chunk.byteLength;h.update(chunk);if(n>bytes)return false}return n===bytes&&h.digest().equals(checksum)},
   async read(key){return read(key)}
  };

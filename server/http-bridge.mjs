@@ -4,7 +4,7 @@ import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 const json=(res,status,message)=>{if(res.headersSent){res.destroy();return}res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Connection':'close'});res.end(JSON.stringify({error:message}))};
 export function createHttpBridge(handler,{origin='http://127.0.0.1:8787',maxConcurrent=12,maxUploads=2,maxSync=8,requestsPerMinute=240,staticHandler,authHandler,ownerLoginHandler,now=()=>Date.now()}={}){
- if(typeof handler!=='function'||!Number.isInteger(maxConcurrent)||maxConcurrent<1||!Number.isInteger(maxUploads)||maxUploads<1||!Number.isInteger(requestsPerMinute)||requestsPerMinute<1)throw Error('Configuração inválida');
+ if(typeof handler!=='function'||!Number.isInteger(maxConcurrent)||maxConcurrent<1||!Number.isInteger(maxUploads)||maxUploads<1||!Number.isInteger(maxSync)||maxSync<1||!Number.isInteger(requestsPerMinute)||requestsPerMinute<1)throw Error('Configuração inválida');
  const base=new URL(origin);if(base.pathname!=='/'||base.search||base.hash||base.username||base.password||!['http:','https:'].includes(base.protocol))throw Error('Origem inválida');
  let active=0,uploads=0,syncs=0,times=[],authTimes=[];
  return createServer({requestTimeout:300000,headersTimeout:10000,maxHeaderSize:16384,keepAliveTimeout:5000},async(req,res)=>{

@@ -4,8 +4,7 @@ import {promisify} from 'node:util';
 import {mkdtemp,rm,stat} from 'node:fs/promises';
 import {createReadStream} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {tmpdir} from 'node:os';
-import {join,resolve} from 'node:path';
+import {join,resolve,dirname} from 'node:path';
 const exec=promisify(execFile);
 export async function qpdf(args){
  const r=await exec('qpdf',args,{timeout:20000,maxBuffer:8*1024*1024,killSignal:'SIGKILL',windowsHide:true,env:{PATH:process.env.PATH||'/usr/bin:/bin',LANG:'C',LC_ALL:'C'}});
@@ -34,7 +33,7 @@ export async function withOptimizedPdf(source,consume,{enabled=false,run=qpdf}={
  const original={path:input,bytes:info.size,checksum:await fileDigest(input)};
  const fallback=reason=>consume({...original,originalBytes:original.bytes,originalChecksum:original.checksum,optimized:false,reason});
  if(!enabled)return fallback('disabled');
- const dir=await mkdtemp(join(tmpdir(),'exames-pdf-'));
+ const dir=await mkdtemp(join(dirname(input),'exames-pdf-'));
  let result;
  try{
   try{
