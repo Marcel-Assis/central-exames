@@ -32,7 +32,7 @@ export async function decryptPdf(blob,key,id,size){
 }
 
 export function validCpf(value){if(typeof value!=='string'||!/^[\d.\-\s]+$/.test(value))return false;const n=value.replace(/\D/g,'');if(n.length!==11||/^(\d)\1+$/.test(n))return false;for(let k=9;k<11;k++){let sum=0;for(let i=0;i<k;i++)sum+=Number(n[i])*(k+1-i);const x=(sum*10)%11;if(Number(n[k])!==(x===10?0:x))return false}return true}
-export const temporary=e=>e?.name!=='AbortError'&&(e instanceof TypeError||[408,429,500,502,503,504].includes(e?.status));
+export const temporary=e=>e?.name!=='AbortError'&&(e instanceof TypeError||[408,429,500,502,503,504,507].includes(e?.status));
 export async function createOutbox({scope,key}){
  if(typeof scope!=='string'||!/^[-a-f0-9]{36}:[-a-f0-9]{36}$/.test(scope)||typeof key!=='string'||!navigator.locks||!crypto.subtle)throw Error('Fila local indisponível neste navegador');
  const raw=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0));if(raw.length!==32)throw Error('Chave inválida');
@@ -55,7 +55,7 @@ export async function syncJob(job,client,store){
  if(j.phase==='review')return 'review';
  if(j.kind==='report'){
   let blob;try{blob=await store.readReport(j)}catch{await store.put({...j,phase:'review',reason:'PDF local indisponível ou corrompido. Preserve o original e procure a administração.'});return 'review'}
-  try{await client.upload(j.payload.examId,j.payload.version,blob,j.payload.reason||'');await store.remove(j.id);return 'sent'}catch(e){if(temporary(e)||e?.status===401)return 'waiting';await store.put({...j,phase:'review',reason:e?.status===409?'Versão do exame mudou ou envio anterior foi confirmado. Confira o laudo vigente; não reenvie automaticamente.':'Envio recusado. Confira a publicação e preserve o PDF original.'});return 'review'}
+  try{if(client.resumableEnabled)await client.uploadResumable(j.payload.examId,j.payload.version,blob,j.payload.reason||'',j.id);else await client.upload(j.payload.examId,j.payload.version,blob,j.payload.reason||'');await store.remove(j.id);return 'sent'}catch(e){if(temporary(e)||e?.status===401)return 'waiting';await store.put({...j,phase:'review',reason:e?.status===409?'Versão do exame mudou ou envio anterior foi confirmado. Confira o laudo vigente; não reenvie automaticamente.':'Envio recusado. Confira a publicação e preserve o PDF original.'});return 'review'}
  }
  if(j.phase==='lookup'){
   try{

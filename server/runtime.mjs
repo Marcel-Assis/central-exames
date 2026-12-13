@@ -3,6 +3,7 @@ import {createAuthVerifier,createDbAdapter,createGateway} from './gateway.mjs';
 import {createStorage} from './storage.mjs';
 import {createReportUploader} from './report-upload.mjs';
 import {createPendingAccountAdmin,createOwnerProvisioner} from './owner-provision.mjs';
+import {createResumableRoutes} from './resumable-reports.mjs';
 import {createReportRoutes} from './report-routes.mjs';
 const key=s=>{if(typeof s!=='string'||!/^[0-9a-f]{64}$/i.test(s))throw Error('Chave de CPF ausente');return Buffer.from(s,'hex')};
 export function createRuntime({env,pool,scan,fetcher=fetch}){
@@ -18,5 +19,9 @@ export function createRuntime({env,pool,scan,fetcher=fetch}){
  const storage=createStorage({url:env.SUPABASE_URL,serviceRoleJwt:env.SUPABASE_STORAGE_SERVICE_ROLE_JWT,fetcher});
  const upload=createReportUploader({run,storage,scan,optimize:env.EXAMES_PDF_OPTIMIZE==='true'});
  const reports=createReportRoutes({verify,run,upload,storage,enabled:env.EXAMES_REPORTS_ENABLED==='true'});
- return req=>{const path=new URL(req.url).pathname;return path==='/api/exams'?api(req):path.startsWith('/api/reports/')?reports(req):Promise.resolve(new Response(null,{status:404,headers:{'Cache-Control':'no-store'}}))};
+ const resumeEnabled=env.EXAMES_RESUMABLE_HOMOLOGATION==='true'&&env.EXAMES_REPORTS_ENABLED==='true'&&env.EXAMES_HOMOLOGATION==='true';
+ const resumeKey=resumeEnabled?key(env.EXAMES_RESUMABLE_KEY):null;
+ if(resumeKey&&[lookupKey,encryptionKey,proofKey,offlineKey].filter(Boolean).some(k=>resumeKey.equals(k)))throw Error('Chaves devem ser independentes');
+ const resume=createResumableRoutes({verify,run,upload,enabled:resumeEnabled,root:env.EXAMES_RESUMABLE_DIR,key:resumeKey});
+ return req=>{const path=new URL(req.url).pathname;return path==='/api/exams'?api(req):path.startsWith('/api/reports/resumable/')?resume(req):path.startsWith('/api/reports/')?reports(req):Promise.resolve(new Response(null,{status:404,headers:{'Cache-Control':'no-store'}}))};
 }

@@ -11,10 +11,10 @@ export function createHttpBridge(handler,{origin='http://127.0.0.1:8787',maxConc
   const path=req.url||'';
   if(path==='/healthz'&&req.method==='GET'){res.writeHead(200,{'Cache-Control':'no-store','Content-Type':'application/json'});res.end('{"status":"ok"}');return}
   if(req.method==='GET'&&staticHandler){try{const r=await staticHandler(path);res.writeHead(r.status,Object.fromEntries(r.headers));if(r.body)await pipeline(Readable.fromWeb(r.body),res);else res.end()}catch{json(res,500,'Rota indisponível')}return}
-  if(!['/api/auth','/api/exams','/api/reports/upload','/api/reports/read','/api/reports/withdraw'].includes(path)){json(res,404,'Rota indisponível');return}
+  if(!['/api/auth','/api/exams','/api/reports/upload','/api/reports/read','/api/reports/withdraw','/api/reports/resumable/status','/api/reports/resumable/chunk','/api/reports/resumable/finish'].includes(path)){json(res,404,'Rota indisponível');return}
   if(req.method!=='POST'){json(res,405,'Método não permitido');return}
   if(req.headers.origin&&req.headers.origin!==base.origin){json(res,403,'Origem não permitida');return}
-  const isUpload=path==='/api/reports/upload',isAuth=path==='/api/auth',time=now();times=times.filter(t=>time-t<60000);authTimes=authTimes.filter(t=>time-t<60000);
+  const isUpload=path==='/api/reports/upload'||path.startsWith('/api/reports/resumable/'),isAuth=path==='/api/auth',time=now();times=times.filter(t=>time-t<60000);authTimes=authTimes.filter(t=>time-t<60000);
   if(isAuth&&(!authHandler||authTimes.length>=20)){json(res,authHandler?429:404,'Autenticação indisponível');return}
   if(isAuth)authTimes.push(time);
   if(times.length>=requestsPerMinute||active>=maxConcurrent||isUpload&&uploads>=maxUploads){res.setHeader('Retry-After','10');json(res,429,'Serviço ocupado; tente novamente');return}
