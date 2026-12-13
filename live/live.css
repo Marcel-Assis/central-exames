@@ -6,3 +6,18 @@
 .catalog-tabs{flex-wrap:wrap}.catalog-form{margin:14px 0}.catalog-tabs button[aria-pressed=true]{outline:2px solid currentColor}.catalog-form input,.catalog-form select{width:100%}.catalog-form .check input{width:auto}
 
 .owner-report-actions{flex-wrap:wrap}.owner-report-actions a{display:inline-flex;align-items:center;min-height:38px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:inherit}.owner-report-actions a:focus-visible{outline:2px solid currentColor}
+
+/* 14A: fast clinical entry, actionable indicators and mobile result cards. */
+.live-main{max-width:1360px}.live-main .page-head{align-items:flex-start}.live-main .page-head p:last-child{margin-bottom:0}
+.live-filters{grid-template-columns:minmax(140px,1fr) minmax(130px,1fr) minmax(130px,1fr) minmax(220px,auto)}
+.live-search-actions{align-items:center}.live-search-actions button{flex:1}
+.live-summary{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.live-summary .live-metric{text-align:left;min-width:0;padding:10px;background:white;border-color:var(--line);color:#1d3436;overflow-wrap:anywhere}
+.live-metric strong{display:block;font-size:24px;line-height:1.2}.live-metric small{margin-top:5px;font-size:12px}.live-metric.late strong{color:#9b2f39}.live-metric.today strong{color:#825511}.live-metric.published strong{color:var(--accent)}
+.live-summary .live-metric[aria-pressed=true]{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:-2px;background:#eaf4f0}
+.live-filter-caption{font-size:12px}.live-main .live-record{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr) minmax(0,1.2fr);align-items:start;gap:12px}.live-main .live-record>small{min-width:0;overflow-wrap:anywhere}
+.live-row-actions{justify-content:flex-end}.live-row-actions button{font-size:13px;min-height:40px;padding:8px 10px}
+.live-main fieldset{padding:12px;margin:0}.live-exam-choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.live-exam-choices button{font-size:13px;padding:9px}.live-selected{margin:10px 0 0}.live-launch-actions>*{flex:1 1 190px}
+.live-owner-panel{max-width:900px;margin:14px auto}.live-main .live-owner-record{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.live-owner-record .owner-report-actions{grid-column:1/-1}.live-owner-record .owner-report-actions button{flex:1;min-width:0}
+@media(max-width:1000px){.live-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.live-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.live-main .live-record{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.live-row-actions{grid-column:1/-1;justify-content:flex-start}}
+@media(max-width:700px){.live-filters{grid-template-columns:minmax(0,1fr)}.live-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.live-main .live-record,.live-main .live-owner-record{grid-template-columns:minmax(0,1fr)}.live-row-actions,.live-owner-record .owner-report-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.live-row-actions .primary,.live-owner-record .owner-report-actions .primary{grid-column:1/-1}.live-main .live-record .actions button{min-width:0;overflow-wrap:anywhere;white-space:normal}.live-launch-actions>*{flex:1 1 100%}.live-main .page-head .actions button{flex:1 1 42%}}
