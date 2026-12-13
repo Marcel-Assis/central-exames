@@ -3,7 +3,7 @@
 Projeto independente para acompanhamento e distribuição de laudos. Médico: mínimo esforço; recepção: controle operacional; tutor: autonomia.
 
 ## Estado atual
-MVP demonstrativo React/TypeScript com lançamento, catálogo, prazos, recepção, PDFs locais, portal do tutor e administração. Sem backend ou persistência após recarga. **Somente dados fictícios. Não utilizar na operação clínica real.** Supabase adiado por decisão de produto.
+MVP React/TypeScript com lançamento, catálogo, prazos, recepção, PDFs, portal do tutor e administração. A demonstração isolada usa dados fictícios em memória; o backend de homologação possui schema e funções privadas no Supabase, filas e fluxos protegidos, ainda sem validação ponta a ponta de Auth/Storage reais nem implantação. **Não utilizar dados clínicos reais.**
 
 ## Executar localmente
 Requisito Node.js 22.12 ou superior. Na raiz do repositório:

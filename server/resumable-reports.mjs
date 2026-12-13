@@ -17,7 +17,11 @@ function unseal(key,aad,blob){const d=createDecipheriv('aes-256-gcm',key,blob.su
 async function body(req,max){let n=0;const parts=[];if(!req.body)throw fail(400);for await(const b of req.body){n+=b.byteLength;if(n>max)throw fail(413);parts.push(b)}return Buffer.concat(parts)}
 export function createResumableRoutes({verify,run,upload,root,key,enabled=false,now=Date.now}){
  if(enabled&&(!isAbsolute(root||'')||!Buffer.isBuffer(key)||key.length!==32))throw Error('Diretório privado e chave de upload necessários');
- const busy=new Set();let sweepTime=-Infinity;
+ const busy=new Set();let sweepTime=-Infinity,admission=Promise.resolve();
+ // Serialize only directory admission, not chunk processing or remote uploads.
+ const admit=async fn=>{const previous=admission;let release;admission=new Promise(resolve=>{release=resolve});await previous;try{return await fn()}finally{release()}};
+ const exists=async path=>{try{await lstat(path);return true}catch(e){if(e.code==='ENOENT')return false;throw e}};
+ const clearParts=async dir=>{for(const name of await readdir(dir))if(/^part-\d+(?:\.tmp)?$/.test(name))await rm(join(dir,name),{force:true})};
  const rootCheck=async()=>{const s=await lstat(root);if(!s.isDirectory()||s.isSymbolicLink()||(s.mode&0o077)!==0||(process.getuid&&s.uid!==process.getuid()))throw fail(503)};
  const reserve=async n=>{const s=await statfs(root);if(s.bavail*s.bsize<n+64*1024*1024)throw fail(507)};
  const sweep=async()=>{if(now()-sweepTime<60000)return;sweepTime=now();for(const e of await readdir(root,{withFileTypes:true})){if(!e.isDirectory()||!/^[-a-f0-9]{36}$/.test(e.name)||busy.has(e.name))continue;const path=join(root,e.name),s=await lstat(path);if(now()-s.mtimeMs>TTL&&!busy.has(e.name)){busy.add(e.name);try{await rm(path,{recursive:true,force:true})}finally{busy.delete(e.name)}}}};
@@ -47,6 +51,8 @@ export function createResumableRoutes({verify,run,upload,root,key,enabled=false,
     if(done){
      try{if(unseal(key,id+':done',done).toString()!=='confirmed')throw Error()}catch{throw fail(409)}
      const ctx=await run(identity,'context',[clinicId]);if(!ctx?.staff?.permissions?.some(p=>['publish','correct'].includes(p)))throw fail(403);
+     // A crash after writing the receipt must not retain redundant encrypted chunks.
+     await clearParts(dir).catch(()=>{});
      return response(200,{data:{complete:true,offset:size}});
     }
    }
@@ -54,10 +60,13 @@ export function createResumableRoutes({verify,run,upload,root,key,enabled=false,
    if(!raw){
     if(action!=='status')throw fail(409);
     // Global temporary-session bound; no arbitrary per-file size limit.
-    const entries=(await readdir(root,{withFileTypes:true})).filter(x=>x.isDirectory()&&uuid(x.name));let active=0,receipts=0;
-    for(const entry of entries){if(await optional(join(root,entry.name,'done.enc')))receipts++;else active++;}
-    if(active>=MAX_ACTIVE||receipts>=MAX_RECEIPTS)throw fail(429);
-    await mkdir(dir,{mode:0o700,recursive:true});await atomic(metaPath,seal(key,id+':meta',Buffer.from(metaText)));
+    await admit(async()=>{
+     const entries=(await readdir(root,{withFileTypes:true})).filter(x=>x.isDirectory()&&uuid(x.name));let active=0,receipts=0;
+     for(const entry of entries){if(await exists(join(root,entry.name,'done.enc')))receipts++;else active++;}
+     // Reserve a future receipt for every admitted transfer, even if all finish concurrently.
+     if(active>=MAX_ACTIVE||active+receipts>=MAX_RECEIPTS)throw fail(429);
+     await mkdir(dir,{mode:0o700,recursive:true});await atomic(metaPath,seal(key,id+':meta',Buffer.from(metaText)));
+    });
    }
    await utimes(dir,new Date(),new Date());
    const names=new Set(await readdir(dir));let offset=0,index=0;
@@ -80,7 +89,7 @@ export function createResumableRoutes({verify,run,upload,root,key,enabled=false,
    await upload({identity,clinicId,examId,version,source:assembled,confirmed:true,reason});
    await atomic(receiptPath,seal(key,id+':done',Buffer.from('confirmed')));
    await utimes(dir,new Date(),new Date());
-   for(let i=0;i<index;i++)await rm(join(dir,'part-'+i),{force:true});
+   await clearParts(dir).catch(()=>{});
    return response(200,{data:{complete:true,offset:size}});
   }catch(e){const status=[400,401,403,404,405,409,413,429,503,507].includes(e?.status)?e.status:({42501:403,22023:400,'40001':409,'23505':409,'22P02':400,ENOSPC:507})[e?.code]||500;return response(status,{error:'Não foi possível concluir o envio.'})}
   finally{if(assembled)await rm(assembled,{force:true}).catch(()=>{});if(locked)busy.delete(id)}
