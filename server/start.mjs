@@ -32,7 +32,7 @@ async function main(){
  const ownerLoginHandler=ownerCpfEnabled?createOwnerLogin({clinicId:env.EXAMES_CLINIC_ID,lookupKey:Buffer.from(env.EXAMES_CPF_LOOKUP_KEY,'hex'),resolve:createOwnerLoginResolver(pool),url:env.SUPABASE_URL,publishableKey:env.SUPABASE_PUBLISHABLE_KEY,verify:createAuthVerifier({url:env.SUPABASE_URL,publishableKey:env.SUPABASE_PUBLISHABLE_KEY}),run:createDbAdapter(pool)}):undefined;
  const ownerActivationEnabled=ownerCpfEnabled&&env.EXAMES_OWNER_ACTIVATION_HOMOLOGATION==='true';
  const staticHandler=createLiveStatic({dir:'live-dist',clinicId:env.EXAMES_CLINIC_ID,reportsEnabled:env.EXAMES_REPORTS_ENABLED==='true',ownerEnabled:env.EXAMES_OWNER_HOMOLOGATION==='true',ownerProofEnabled:ownerActivationEnabled,resumableEnabled:env.EXAMES_RESUMABLE_HOMOLOGATION==='true'&&env.EXAMES_REPORTS_ENABLED==='true',syncEnabled:!!changeBus,ownerCpfEnabled,ownerActivationEnabled});
- server=createHttpBridge(handler,{origin:env.EXAMES_ORIGIN||'http://127.0.0.1:'+port,authHandler,staticHandler,ownerLoginHandler});
+ server=createHttpBridge(handler,{origin:env.EXAMES_ORIGIN||'http://127.0.0.1:'+port,authHandler,staticHandler,ownerLoginHandler,enforceHost:true});
  await new Promise((ok,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',ok)});
  console.log('Central de Exames — homologação local: http://127.0.0.1:'+port);
  const stop=()=>{clearInterval(cleanupTimer);server.close(()=>Promise.all([pool.end(),stopListener?.()]).finally(()=>process.exit(0)));setTimeout(()=>process.exit(1),10000).unref()};

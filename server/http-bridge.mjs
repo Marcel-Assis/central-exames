@@ -3,11 +3,15 @@ import {createServer} from 'node:http';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 const json=(res,status,message)=>{if(res.headersSent){res.destroy();return}res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Connection':'close'});res.end(JSON.stringify({error:message}))};
-export function createHttpBridge(handler,{origin='http://127.0.0.1:8787',maxConcurrent=12,maxUploads=2,maxSync=8,requestsPerMinute=240,staticHandler,authHandler,ownerLoginHandler,now=()=>Date.now()}={}){
+export function createHttpBridge(handler,{origin='http://127.0.0.1:8787',maxConcurrent=12,maxUploads=2,maxSync=8,requestsPerMinute=240,staticHandler,authHandler,ownerLoginHandler,enforceHost=false,now=()=>Date.now()}={}){
  if(typeof handler!=='function'||!Number.isInteger(maxConcurrent)||maxConcurrent<1||!Number.isInteger(maxUploads)||maxUploads<1||!Number.isInteger(maxSync)||maxSync<1||!Number.isInteger(requestsPerMinute)||requestsPerMinute<1)throw Error('Configuração inválida');
  const base=new URL(origin);if(base.pathname!=='/'||base.search||base.hash||base.username||base.password||!['http:','https:'].includes(base.protocol))throw Error('Origem inválida');
+ if(enforceHost&&base.protocol!=='https:'&&!['127.0.0.1','localhost','[::1]'].includes(base.hostname))throw Error('Origem remota exige HTTPS');
  let active=0,uploads=0,syncs=0,times=[],authTimes=[];
  return createServer({requestTimeout:300000,headersTimeout:10000,maxHeaderSize:16384,keepAliveTimeout:5000},async(req,res)=>{
+  // Explicit Host validation blocks DNS rebinding against the local runtime.
+  // Reverse proxies must preserve the configured public Host, not trust forwarded headers.
+  if(enforceHost&&req.headers.host?.toLowerCase()!==base.host.toLowerCase()){json(res,403,'Host não permitido');return}
   const path=req.url||'';
   if(path==='/healthz'&&req.method==='GET'){res.writeHead(200,{'Cache-Control':'no-store','Content-Type':'application/json'});res.end('{"status":"ok"}');return}
   if(req.method==='GET'&&staticHandler){try{const r=await staticHandler(path);res.writeHead(r.status,Object.fromEntries(r.headers));if(r.body)await pipeline(Readable.fromWeb(r.body),res);else res.end()}catch{json(res,500,'Rota indisponível')}return}
