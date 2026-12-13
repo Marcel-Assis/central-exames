@@ -1,4 +1,5 @@
 // Server-only HTTP handler, adapter-injected. No server is deployed by this module.
+import {createHmac} from 'node:crypto';
 import {protectCpf} from './cpf.mjs';
 import {newActivation} from './owner-first-access.mjs';
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
@@ -64,7 +65,7 @@ export function createDbAdapter(pool){
  };
 }
 const stages=['requested','waiting','processing','review','published','cancelled'];
-export function createGateway({verify,run,lookupKey,encryptionKey,keyVersion=1,proofKey=null,provisionOwner=null}){
+export function createGateway({verify,run,lookupKey,encryptionKey,keyVersion=1,proofKey=null,provisionOwner=null,offlineKey=null}){
  if(typeof verify!=='function'||typeof run!=='function'||!Buffer.isBuffer(lookupKey)||lookupKey.length!==32||!Buffer.isBuffer(encryptionKey)||encryptionKey.length!==32||lookupKey.equals(encryptionKey)||!Number.isSafeInteger(keyVersion)||keyVersion<1)throw Error('Configuração incompleta');
  return async req=>{
   try{
@@ -99,7 +100,8 @@ export function createGateway({verify,run,lookupKey,encryptionKey,keyVersion=1,p
    else if(operation==='context'){fields(data,[]);args=[clinicId]}
    else if(operation==='lookup'){fields(data,['cpf']);let lookup;try{lookup=protectCpf(data.cpf,clinicId,lookupKey,encryptionKey,keyVersion).lookup}catch{throw fail(400,'CPF inválido')}args=[clinicId,lookup]}
    else if(operation==='register'){
-    fields(data,['cpf','key','payload']);fields(data.payload,['tutor_name','pet_id','pet_name','types','responsible_professional_id','responsible_laboratory_id','requester_id','executor_professional_id','executor_laboratory_id','realized','confirm_duplicate']);
+    fields(data,['cpf','key','payload']);fields(data.payload,['tutor_name','pet_id','pet_name','types','responsible_professional_id','responsible_laboratory_id','requester_id','executor_professional_id','executor_laboratory_id','realized','confirm_duplicate','recorded_on','expect_new_tutor']);
+    if(('recorded_on' in data.payload||'expect_new_tutor' in data.payload)&&(!Buffer.isBuffer(offlineKey)||offlineKey.length!==32))throw fail(403,'Fila offline indisponível');
     if(typeof data.key!=='string'||data.key.length<1||data.key.length>128)throw fail(400,'Solicitação inválida');
     let p;try{p=protectCpf(data.cpf,clinicId,lookupKey,encryptionKey,keyVersion)}catch{throw fail(400,'CPF inválido')}
     args=[clinicId,data.key,p.lookup,p.ciphertext,p.last2,p.keyVersion,JSON.stringify(data.payload)];
@@ -118,6 +120,9 @@ export function createGateway({verify,run,lookupKey,encryptionKey,keyVersion=1,p
     }else{if(data.petId!=null&&!uuid(data.petId))throw fail(400,'Filtro inválido');args=[clinicId,data.petId??null,limit,offset]}
    }
    const result=await run(identity,operation,args);
+   if(operation==='context'&&Buffer.isBuffer(offlineKey)&&offlineKey.length===32&&result?.staff?.permissions?.includes('register')){
+    return reply(200,{data:{...result,offline:{scope:clinicId.toLowerCase()+':'+identity.id.toLowerCase(),key:createHmac('sha256',offlineKey).update('exames-offline:v1:'+clinicId.toLowerCase()+':'+identity.id.toLowerCase()).digest('base64url')}}});
+   }
    if(operation==='register'&&uuid(result?.tutor_id)&&typeof provisionOwner==='function'){
     let account='queued';try{account=await provisionOwner(identity,clinicId,result.tutor_id)}catch{}
     return reply(200,{data:{...result,owner_account:['linked','existing','queued','attention'].includes(account)?account:'queued'}});

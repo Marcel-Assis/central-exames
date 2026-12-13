@@ -12,7 +12,9 @@ export function createRuntime({env,pool,scan,fetcher=fetch}){
  const proofKey=env.EXAMES_OWNER_PROOF_HOMOLOGATION==='true'?key(env.EXAMES_OWNER_PROOF_KEY):null;
  if(proofKey&&(proofKey.equals(lookupKey)||proofKey.equals(encryptionKey)))throw Error('Chaves devem ser independentes');
  const provisionOwner=env.EXAMES_OWNER_AUTO_PROVISION_HOMOLOGATION==='true'&&env.EXAMES_HOMOLOGATION==='true'?createOwnerProvisioner({run,createPending:createPendingAccountAdmin({url:env.SUPABASE_URL,adminJwt:env.SUPABASE_AUTH_ADMIN_JWT,fetcher})}):null;
- const api=createGateway({verify,run,lookupKey,encryptionKey,proofKey,provisionOwner});
+ const offlineKey=env.EXAMES_OFFLINE_HOMOLOGATION==='true'?key(env.EXAMES_OFFLINE_KEY):null;
+ if(offlineKey&&[lookupKey,encryptionKey,proofKey].filter(Boolean).some(k=>offlineKey.equals(k)))throw Error('Chaves devem ser independentes');
+ const api=createGateway({verify,run,lookupKey,encryptionKey,proofKey,provisionOwner,offlineKey});
  const storage=createStorage({url:env.SUPABASE_URL,serviceRoleJwt:env.SUPABASE_STORAGE_SERVICE_ROLE_JWT,fetcher});
  const upload=createReportUploader({run,storage,scan,optimize:env.EXAMES_PDF_OPTIMIZE==='true'});
  const reports=createReportRoutes({verify,run,upload,storage,enabled:env.EXAMES_REPORTS_ENABLED==='true'});
