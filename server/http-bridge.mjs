@@ -3,7 +3,7 @@ import {createServer} from 'node:http';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 const json=(res,status,message)=>{if(res.headersSent){res.destroy();return}res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Connection':'close'});res.end(JSON.stringify({error:message}))};
-export function createHttpBridge(handler,{origin='http://127.0.0.1:8787',maxConcurrent=12,maxUploads=2,maxSync=8,requestsPerMinute=240,staticHandler,authHandler,ownerLoginHandler,now=()=>Date.now()}={}){
+export function createHttpBridge(handler,{origin='http://127.0.0.1:8787',maxConcurrent=12,maxUploads=2,maxSync=8,requestsPerMinute=240,staticHandler,authHandler,ownerLoginHandler,ownerActivationHandler,now=()=>Date.now()}={}){
  if(typeof handler!=='function'||!Number.isInteger(maxConcurrent)||maxConcurrent<1||!Number.isInteger(maxUploads)||maxUploads<1||!Number.isInteger(requestsPerMinute)||requestsPerMinute<1)throw Error('Configuração inválida');
  const base=new URL(origin);if(base.pathname!=='/'||base.search||base.hash||base.username||base.password||!['http:','https:'].includes(base.protocol))throw Error('Origem inválida');
  let active=0,uploads=0,syncs=0,times=[],authTimes=[];
@@ -11,11 +11,11 @@ export function createHttpBridge(handler,{origin='http://127.0.0.1:8787',maxConc
   const path=req.url||'';
   if(path==='/healthz'&&req.method==='GET'){res.writeHead(200,{'Cache-Control':'no-store','Content-Type':'application/json'});res.end('{"status":"ok"}');return}
   if(req.method==='GET'&&staticHandler){try{const r=await staticHandler(path);res.writeHead(r.status,Object.fromEntries(r.headers));if(r.body)await pipeline(Readable.fromWeb(r.body),res);else res.end()}catch{json(res,500,'Rota indisponível')}return}
-  if(!['/api/auth','/api/owner/login','/api/exams','/api/sync/wait','/api/reports/upload','/api/reports/read','/api/reports/withdraw','/api/reports/resumable/status','/api/reports/resumable/chunk','/api/reports/resumable/finish'].includes(path)){json(res,404,'Rota indisponível');return}
+  if(!['/api/auth','/api/owner/login','/api/owner/activate','/api/exams','/api/sync/wait','/api/reports/upload','/api/reports/read','/api/reports/withdraw','/api/reports/resumable/status','/api/reports/resumable/chunk','/api/reports/resumable/finish'].includes(path)){json(res,404,'Rota indisponível');return}
   if(req.method!=='POST'){json(res,405,'Método não permitido');return}
   if(req.headers.origin&&req.headers.origin!==base.origin){json(res,403,'Origem não permitida');return}
-  const isUpload=path==='/api/reports/upload'||path.startsWith('/api/reports/resumable/'),isOwner=path==='/api/owner/login',isAuth=path==='/api/auth'||isOwner,isSync=path==='/api/sync/wait',time=now();times=times.filter(t=>time-t<60000);authTimes=authTimes.filter(t=>time-t<60000);
-  const selectedAuth=isOwner?ownerLoginHandler:authHandler;
+  const isUpload=path==='/api/reports/upload'||path.startsWith('/api/reports/resumable/'),isOwner=path==='/api/owner/login',isActivation=path==='/api/owner/activate',isAuth=path==='/api/auth'||isOwner||isActivation,isSync=path==='/api/sync/wait',time=now();times=times.filter(t=>time-t<60000);authTimes=authTimes.filter(t=>time-t<60000);
+  const selectedAuth=isActivation?ownerActivationHandler:isOwner?ownerLoginHandler:authHandler;
   if(isAuth&&(!selectedAuth||authTimes.length>=20)){json(res,selectedAuth?429:404,'Autenticação indisponível');return}
   if(isAuth)authTimes.push(time);
   if(times.length>=requestsPerMinute||(isSync?syncs>=maxSync:active>=maxConcurrent)||isUpload&&uploads>=maxUploads){res.setHeader('Retry-After','10');json(res,429,'Serviço ocupado; tente novamente');return}
