@@ -29,6 +29,9 @@ const queries={
  change:'select exames_private.gateway_change($1,$2,$3,$4::jsonb) as result',
  staff:'select exames_private.gateway_staff_list($1,$2,$3,$4,$5,$6) as result',
  owner:'select exames_private.gateway_owner_list($1,$2,$3,$4) as result',
+ members:'select exames_private.gateway_members($1) as result',
+ memberSave:'select exames_private.gateway_member_save($1,$2,$3::jsonb) as result',
+ ownerContext:'select exames_private.gateway_owner_context($1) as result',
  catalog:'select exames_private.gateway_catalog($1) as result',
  catalogSave:'select exames_private.gateway_catalog_save($1,$2,$3::jsonb) as result',
  queue:'select exames_private.gateway_queue($1,$2,$3::jsonb,$4,$5) as result',
@@ -64,10 +67,12 @@ export function createGateway({verify,run,lookupKey,encryptionKey,keyVersion=1})
    const token=/^Bearer ([-\w]+\.[-\w]+\.[-\w]+)$/.exec(req.headers.get('authorization')||'')?.[1];if(!token)throw fail(401,'Sessão inválida');
    const identity=await verify(token);if(!identity||!uuid(identity.id)||!uuid(identity.sessionId)||!['aal1','aal2'].includes(identity.aal))throw fail(401,'Sessão inválida');
    const body=await readBody(req);fields(body,['clinicId','operation','data']);const {clinicId,operation,data}=body;
-   if(!uuid(clinicId)||!['register','change','staff','owner','context','lookup','queue','record','recordUpdate','catalog','catalogSave'].includes(operation))throw fail(400,'Solicitação inválida');
-   if(operation!=='owner'&&identity.aal!=='aal2')throw fail(403,'Acesso negado');
+   if(!uuid(clinicId)||!['register','change','staff','owner','context','lookup','queue','record','recordUpdate','catalog','catalogSave','members','memberSave','ownerContext'].includes(operation))throw fail(400,'Solicitação inválida');
+   if(!['owner','ownerContext'].includes(operation)&&identity.aal!=='aal2')throw fail(403,'Acesso negado');
    let args;
-   if(operation==='catalog'){fields(data,[]);args=[clinicId]}
+   if(operation==='members'||operation==='ownerContext'){fields(data,[]);args=[clinicId]}
+   else if(operation==='memberSave'){fields(data,['revision','command']);fields(data.command,['id','name','role','active','permissions','professional_id']);if(!Number.isSafeInteger(data.revision)||data.revision<1||!uuid(data.command.id))throw fail(400,'Cadastro inválido');args=[clinicId,data.revision,JSON.stringify(data.command)]}
+   else if(operation==='catalog'){fields(data,[]);args=[clinicId]}
    else if(operation==='catalogSave'){fields(data,['revision','command']);fields(data.command,['kind','id','name','active','days','business_days','type_id','professional_id','laboratory_id','day','description']);if(!Number.isSafeInteger(data.revision)||data.revision<1)throw fail(400,'Configuração inválida');args=[clinicId,data.revision,JSON.stringify(data.command)]}
    else if(operation==='record'){fields(data,['tutorId']);if(!uuid(data.tutorId))throw fail(400,'Cadastro inválido');args=[clinicId,data.tutorId]}
    else if(operation==='recordUpdate'){fields(data,['tutorId','petId','version','record']);fields(data.record,['name','species','breed']);if(!uuid(data.tutorId)||data.petId!=null&&!uuid(data.petId)||!Number.isSafeInteger(data.version)||data.version<1)throw fail(400,'Cadastro inválido');args=[clinicId,data.tutorId,data.petId??null,data.version,JSON.stringify(data.record)]}
