@@ -1,0 +1,42 @@
+do $test$
+declare c uuid:=gen_random_uuid(); other uuid:=gen_random_uuid(); staff uuid:=gen_random_uuid(); sid uuid:=gen_random_uuid(); prof uuid:=gen_random_uuid(); typ uuid:=gen_random_uuid(); t uuid; p uuid; e uuid; r jsonb; n int:=0; h bytea:=decode(repeat('ab',32),'hex');
+begin
+ begin
+ grant exames_gateway to postgres with set true, inherit false;
+ insert into auth.users(id,email,is_anonymous) values(staff,staff::text||'@example.invalid',false);
+ insert into auth.sessions(id,user_id,aal,not_after) values(sid,staff,'aal2',now()+interval '1 hour');
+ insert into exames_private.clinics(id,name) values(c,'SYNTHETIC'),(other,'OTHER');
+ insert into exames_private.memberships(clinic_id,auth_user_id,display_name,role) values(c,staff,'Staff demo','desk');
+ insert into exames_private.membership_permissions(clinic_id,auth_user_id,permission) select c,staff,x from unnest(array['register','manage']) x;
+ insert into exames_private.professionals(clinic_id,id,name) values(c,prof,'Doctor demo');
+ insert into exames_private.exam_types(clinic_id,id,name,days) values(c,typ,'Exam demo',2);
+ perform set_config('request.jwt.claim.sub',staff::text,true);perform set_config('request.jwt.claim.session_id',sid::text,true);perform set_config('request.jwt.claim.aal','aal2',true);
+ set local role exames_gateway;
+ r:=exames_private.gateway_register(c,'test-1',h,decode(repeat('cd',39),'hex'),'00',1,jsonb_build_object('tutor_name','Synthetic Tutor','pet_name','Thor','types',jsonb_build_array(typ),'responsible_professional_id',prof,'realized',false));
+ e:=(r->'exams'->0->>'id')::uuid;t:=(r->>'tutor_id')::uuid;p:=(r->>'pet_id')::uuid;
+ perform exames_private.gateway_register(c,'test-2',decode(repeat('ef',32),'hex'),decode(repeat('cd',39),'hex'),'01',1,jsonb_build_object('tutor_name','Other Tutor','pet_name','Luna','types',jsonb_build_array(typ),'responsible_professional_id',prof,'realized',true));
+ r:=exames_private.gateway_queue(c,null,'{}',1,0);
+ if (r->>'total')::int<>2 or jsonb_array_length(r->'rows')<>1 or (r->'counts'->>'waiting')::int<>1 then raise exception 'global pagination';end if;n:=n+1;
+ r:=exames_private.gateway_queue(c,null,'{"tutor":"synthetic","pet":"THOR"}',50,0);
+ if (r->>'total')::int<>1 or r->'rows'->0->>'id'<>e::text then raise exception 'combined filters';end if;n:=n+1;
+ r:=exames_private.gateway_queue(c,null,'{"urgency":"waiting"}',50,0);
+ if (r->>'total')::int<>1 or (r->'counts'->>'pending')::int<>1 then raise exception 'urgency counts';end if;n:=n+1;
+ r:=exames_private.gateway_queue(c,h,'{}',50,0);if (r->>'total')::int<>1 or r->'rows'->0 ? 'cpf_lookup' then raise exception 'protected CPF';end if;n:=n+1;
+ begin perform exames_private.gateway_queue(other,null,'{}',50,0);raise exception 'cross clinic';exception when insufficient_privilege then n:=n+1;end;
+ r:=exames_private.gateway_record(c,t);if r->'pets'->0->>'id'<>p::text or r ? 'cpf_ciphertext' then raise exception 'record projection';end if;n:=n+1;
+ r:=exames_private.gateway_record_update(c,t,null,1,'{"name":"Updated Tutor"}');if (r->>'version')::int<>2 then raise exception 'tutor version';end if;n:=n+1;
+ r:=exames_private.gateway_record_update(c,t,p,1,'{"name":"Thor","species":"Canino","breed":"SRD"}');if (r->>'version')::int<>2 then raise exception 'pet version';end if;n:=n+1;
+ begin perform exames_private.gateway_record_update(c,t,p,1,'{"name":"Wrong"}');raise exception 'stale accepted';exception when serialization_failure then n:=n+1;end;
+ begin perform exames_private.gateway_record_update(c,t,null,2,'{"name":"X","cpf":"000"}');raise exception 'unexpected field';exception when invalid_parameter_value then n:=n+1;end;
+ reset role;
+ if (select count(*) from exames_private.audit_events where clinic_id=c and action='record_updated')<>2 then raise exception 'audit';end if;n:=n+1;
+ delete from exames_private.membership_permissions where clinic_id=c and auth_user_id=staff and permission='manage';
+ set local role exames_gateway;
+ begin perform exames_private.gateway_record(c,t);raise exception 'no permission';exception when insufficient_privilege then n:=n+1;end;
+ reset role;
+ if n<>12 then raise exception 'unexpected count %',n;end if;
+ raise exception using errcode='P7777',message='rollback fixtures';
+ exception when sqlstate 'P7777' then null;
+ end;
+end $test$;
+select '12 queue and record checks passed' as result,(select count(*) from exames_private.clinics) as clinics,(select count(*) from exames_private.exams) as exams,(select count(*) from auth.users) as users;
