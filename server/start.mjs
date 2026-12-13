@@ -1,5 +1,6 @@
 // Explicitly launched local homologation server; no automatic production deployment.
 import {createRequire} from 'node:module';
+import {validateHomologation,checkLocalConfig} from './homologation-config.mjs';
 import {databaseOptions,checkDatabase} from './db-config.mjs';
 import {createScanner,checkScanner} from './scanner.mjs';
 import {createHttpBridge} from './http-bridge.mjs';
@@ -16,6 +17,7 @@ async function main(){
  const env=process.env;
  if(env.EXAMES_LIVE_ENABLED!=='true'||env.EXAMES_HOMOLOGATION!=='true'||env.SUPABASE_URL!=='https://yowtiubkjsrnihmyblgl.supabase.co')throw Error('Ambiente de homologação não habilitado');
  if(process.getuid?.()===0)throw Error('Não executar como root');
+ await checkLocalConfig('.env.exames.local');validateHomologation(env);
  const port=Number(env.EXAMES_PORT||8787);if(!Number.isInteger(port)||port<1024||port>65535)throw Error('Porta inválida');
  const require=createRequire(import.meta.url),{Pool,Client}=require(env.EXAMES_PG_MODULE||'pg');
  const dbOptions=await databaseOptions(env);
