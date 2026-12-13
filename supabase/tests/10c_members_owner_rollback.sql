@@ -1,0 +1,46 @@
+do $test$
+declare c uuid:=gen_random_uuid(); other uuid:=gen_random_uuid(); staff uuid:=gen_random_uuid(); target uuid:=gen_random_uuid(); tutor uuid:=gen_random_uuid(); pending uuid:=gen_random_uuid(); sid uuid:=gen_random_uuid(); tsid uuid:=gen_random_uuid(); osid uuid:=gen_random_uuid(); psid uuid:=gen_random_uuid(); prof uuid:=gen_random_uuid(); tid uuid:=gen_random_uuid(); pid uuid:=gen_random_uuid(); n int:=0; r jsonb;
+begin
+ begin
+ grant exames_gateway to postgres with set true, inherit false;
+ insert into auth.users(id,email,is_anonymous,email_confirmed_at) values(staff,staff::text||'@example.invalid',false,now()),(target,target::text||'@example.invalid',false,now()),(tutor,tutor::text||'@example.invalid',false,now()),(pending,pending::text||'@example.invalid',false,null);
+ insert into auth.sessions(id,user_id,aal,not_after) values(sid,staff,'aal2',now()+interval '1 hour'),(tsid,target,'aal2',now()+interval '1 hour'),(osid,tutor,'aal1',now()+interval '1 hour'),(psid,pending,'aal1',now()+interval '1 hour');
+ insert into exames_private.clinics(id,name) values(c,'SYNTHETIC'),(other,'OTHER');
+ insert into exames_private.memberships(clinic_id,auth_user_id,display_name,role) values(c,staff,'Admin demo','admin');
+ insert into exames_private.membership_permissions(clinic_id,auth_user_id,permission) values(c,staff,'admin');
+ insert into exames_private.professionals(clinic_id,id,name) values(c,prof,'Doctor demo');
+ insert into exames_private.tutors(clinic_id,id,cpf_lookup,cpf_ciphertext,cpf_last2,name) values(c,tid,decode(repeat('ab',32),'hex'),decode(repeat('cd',39),'hex'),'00','Tutor demo');
+ insert into exames_private.pets(clinic_id,id,tutor_id,name) values(c,pid,tid,'Thor demo');
+ insert into exames_private.tutor_accounts(clinic_id,tutor_id,auth_user_id,identity_state,verified_at) values(c,tid,tutor,'verified',now());
+ perform set_config('request.jwt.claim.sub',staff::text,true);perform set_config('request.jwt.claim.session_id',sid::text,true);perform set_config('request.jwt.claim.aal','aal2',true);
+ set local role exames_gateway;
+ r:=exames_private.gateway_members(c);if (r->>'revision')::int<>1 or r->>'self'<>staff::text then raise exception 'member projection';end if;n:=n+1;
+ begin perform exames_private.gateway_member_save(c,1,jsonb_build_object('id',staff,'name','Self','role','desk','active',false,'permissions','[]'::jsonb));raise exception 'self update accepted';exception when insufficient_privilege then n:=n+1;end;
+ begin perform exames_private.gateway_member_save(c,1,jsonb_build_object('id',tutor,'name','Tutor','role','desk','active',true,'permissions','[]'::jsonb));raise exception 'tutor role accepted';exception when insufficient_privilege then n:=n+1;end;
+ begin perform exames_private.gateway_member_save(c,1,jsonb_build_object('id',pending,'name','Pending','role','desk','active',true,'permissions','[]'::jsonb));raise exception 'unconfirmed accepted';exception when insufficient_privilege then n:=n+1;end;
+ begin perform exames_private.gateway_member_save(c,1,jsonb_build_object('id',target,'name','Doctor','role','doctor','active',true,'permissions',jsonb_build_array('register')));raise exception 'doctor without professional';exception when invalid_parameter_value then n:=n+1;end;
+ r:=exames_private.gateway_member_save(c,1,jsonb_build_object('id',target,'name','Doctor','role','doctor','active',true,'professional_id',prof,'permissions',jsonb_build_array('register')));if (r->>'revision')::int<>2 then raise exception 'save failed';end if;n:=n+1;
+ begin perform exames_private.gateway_member_save(c,1,jsonb_build_object('id',target,'name','Old','role','desk','active',true,'permissions','[]'::jsonb));raise exception 'stale accepted';exception when serialization_failure then n:=n+1;end;
+ begin perform exames_private.gateway_member_save(c,2,jsonb_build_object('id',target,'name','Escalation','role','desk','active',true,'permissions',jsonb_build_array('admin')));raise exception 'wrong role accepted';exception when invalid_parameter_value then n:=n+1;end;
+ begin perform exames_private.gateway_members(other);raise exception 'other clinic';exception when insufficient_privilege then n:=n+1;end;
+ perform set_config('request.jwt.claim.sub',target::text,true);perform set_config('request.jwt.claim.session_id',tsid::text,true);
+ begin perform exames_private.gateway_members(c);raise exception 'no admin accepted';exception when insufficient_privilege then n:=n+1;end;
+ perform set_config('request.jwt.claim.sub',staff::text,true);perform set_config('request.jwt.claim.session_id',sid::text,true);
+ r:=exames_private.gateway_member_save(c,2,jsonb_build_object('id',target,'name','Desk','role','desk','active',false,'permissions','[]'::jsonb));if (r->>'revision')::int<>3 then raise exception 'disable failed';end if;n:=n+1;
+ perform set_config('request.jwt.claim.sub',target::text,true);perform set_config('request.jwt.claim.session_id',tsid::text,true);
+ begin perform exames_private.gateway_context(c);raise exception 'inactive accepted';exception when insufficient_privilege then n:=n+1;end;
+ perform set_config('request.jwt.claim.sub',tutor::text,true);perform set_config('request.jwt.claim.session_id',osid::text,true);perform set_config('request.jwt.claim.aal','aal1',true);
+ r:=exames_private.gateway_owner_context(c);if jsonb_array_length(r->'pets')<>1 or r->'pets'->0->>'id'<>pid::text or r ? 'cpf_lookup' or r ? 'tutor_id' then raise exception 'owner projection';end if;n:=n+1;
+ begin perform exames_private.gateway_owner_context(other);raise exception 'cross clinic owner';exception when insufficient_privilege then n:=n+1;end;
+ reset role;
+ update exames_private.tutor_accounts set identity_state='revoked',revoked_at=now() where clinic_id=c and tutor_id=tid;
+ set local role exames_gateway;
+ begin perform exames_private.gateway_owner_context(c);raise exception 'revoked tutor accepted';exception when insufficient_privilege then n:=n+1;end;
+ reset role;
+ if (select count(*) from exames_private.audit_events where clinic_id=c and action='membership_saved')<>2 or (select auth_user_id from exames_private.professionals where clinic_id=c and id=prof) is not null then raise exception 'audit or link failed';end if;n:=n+1;
+ if n<>16 then raise exception 'unexpected count %',n;end if;
+ raise exception using errcode='P7777',message='rollback fixtures';
+ exception when sqlstate 'P7777' then null;
+ end;
+end $test$;
+select '16 staff and owner checks passed' as result,(select count(*) from exames_private.clinics) as clinics,(select count(*) from exames_private.memberships) as staff,(select count(*) from auth.users) as users;
