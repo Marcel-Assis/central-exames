@@ -5,6 +5,7 @@ import {createReportUploader} from './report-upload.mjs';
 import {createPendingAccountAdmin,createOwnerProvisioner} from './owner-provision.mjs';
 import {createResumableRoutes} from './resumable-reports.mjs';
 import {createSyncRoutes} from './clinic-sync.mjs';
+import {createPasswordAdmin} from './owner-activation.mjs';
 import {createReportRoutes} from './report-routes.mjs';
 const key=s=>{if(typeof s!=='string'||!/^[0-9a-f]{64}$/i.test(s))throw Error('Chave de CPF ausente');return Buffer.from(s,'hex')};
 export function createRuntime({env,pool,scan,fetcher=fetch,changeBus=null}){
@@ -16,7 +17,8 @@ export function createRuntime({env,pool,scan,fetcher=fetch,changeBus=null}){
  const provisionOwner=env.EXAMES_OWNER_AUTO_PROVISION_HOMOLOGATION==='true'&&env.EXAMES_HOMOLOGATION==='true'?createOwnerProvisioner({run,createPending:createPendingAccountAdmin({url:env.SUPABASE_URL,adminJwt:env.SUPABASE_AUTH_ADMIN_JWT,fetcher})}):null;
  const offlineKey=env.EXAMES_OFFLINE_HOMOLOGATION==='true'?key(env.EXAMES_OFFLINE_KEY):null;
  if(offlineKey&&[lookupKey,encryptionKey,proofKey].filter(Boolean).some(k=>offlineKey.equals(k)))throw Error('Chaves devem ser independentes');
- const api=createGateway({verify,run,lookupKey,encryptionKey,proofKey,provisionOwner,offlineKey});
+ const changeOwnerPassword=env.EXAMES_HOMOLOGATION==='true'&&env.EXAMES_OWNER_HOMOLOGATION==='true'&&env.EXAMES_OWNER_CPF_HOMOLOGATION==='true'&&env.EXAMES_OWNER_ACTIVATION_HOMOLOGATION==='true'?createPasswordAdmin({url:env.SUPABASE_URL,adminJwt:env.SUPABASE_AUTH_ADMIN_JWT,fetcher}):null;
+ const api=createGateway({verify,run,lookupKey,encryptionKey,proofKey,changeOwnerPassword,provisionOwner,offlineKey});
  const storage=createStorage({url:env.SUPABASE_URL,serviceRoleJwt:env.SUPABASE_STORAGE_SERVICE_ROLE_JWT,fetcher});
  const upload=createReportUploader({run,storage,scan,optimize:env.EXAMES_PDF_OPTIMIZE==='true'});
  const reports=createReportRoutes({verify,run,upload,storage,enabled:env.EXAMES_REPORTS_ENABLED==='true'});

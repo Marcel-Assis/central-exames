@@ -1,7 +1,7 @@
 // Server-only HTTP handler, adapter-injected. No server is deployed by this module.
-import {createHmac} from 'node:crypto';
+import {createHmac,randomBytes} from 'node:crypto';
 import {protectCpf} from './cpf.mjs';
-import {newActivation} from './owner-first-access.mjs';
+import {provisionalMatches,validateOwnerPassword} from './owner-first-access.mjs';
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const reply=(status,data)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
@@ -34,9 +34,9 @@ const queries={
  members:'select exames_private.gateway_members($1) as result',
  memberSave:'select exames_private.gateway_member_save($1,$2,$3::jsonb) as result',
  ownerProofStatus:'select exames_private.gateway_owner_proof_status($1,$2) as result',
- ownerProofIssue:'select exames_private.gateway_owner_proof_issue($1,$2,$3,$4,$5) as result',
+ ownerAssistedBegin:'select exames_private.gateway_owner_assisted_begin($1,$2,$3,$4,$5,$6) as result',
+ ownerAssistedFinish:'select exames_private.gateway_owner_assisted_finish($1,$2,$3,$4,$5,$6) as result',
  ownerRevoke:'select exames_private.gateway_owner_revoke($1,$2,$3) as result',
- ownerProofClaim:'select exames_private.gateway_owner_proof_claim($1,$2,$3,$4) as result',
  ownerProvisionClaim:'select exames_private.gateway_owner_provision_claim($1,$2) as result',
  ownerContext:'select exames_private.gateway_owner_context($1) as result',
  catalog:'select exames_private.gateway_catalog($1) as result',
@@ -66,7 +66,7 @@ export function createDbAdapter(pool){
  };
 }
 const stages=['requested','waiting','processing','review','published','cancelled'];
-export function createGateway({verify,run,lookupKey,encryptionKey,keyVersion=1,proofKey=null,provisionOwner=null,offlineKey=null}){
+export function createGateway({verify,run,lookupKey,encryptionKey,keyVersion=1,proofKey=null,changeOwnerPassword=null,provisionOwner=null,offlineKey=null}){
  if(typeof verify!=='function'||typeof run!=='function'||!Buffer.isBuffer(lookupKey)||lookupKey.length!==32||!Buffer.isBuffer(encryptionKey)||encryptionKey.length!==32||lookupKey.equals(encryptionKey)||!Number.isSafeInteger(keyVersion)||keyVersion<1)throw Error('Configuração incompleta');
  return async req=>{
   try{
@@ -75,18 +75,21 @@ export function createGateway({verify,run,lookupKey,encryptionKey,keyVersion=1,p
    const token=/^Bearer ([-\w]+\.[-\w]+\.[-\w]+)$/.exec(req.headers.get('authorization')||'')?.[1];if(!token)throw fail(401,'Sessão inválida');
    const identity=await verify(token);if(!identity||!uuid(identity.id)||!uuid(identity.sessionId)||!['aal1','aal2'].includes(identity.aal))throw fail(401,'Sessão inválida');
    const body=await readBody(req);fields(body,['clinicId','operation','data']);const {clinicId,operation,data}=body;
-   if(!uuid(clinicId)||!['register','change','staff','owner','context','lookup','queue','record','recordUpdate','catalog','catalogSave','members','memberSave','ownerContext','ownerProofStatus','ownerProofIssue','ownerRevoke'].includes(operation))throw fail(400,'Solicitação inválida');
+   if(!uuid(clinicId)||!['register','change','staff','owner','context','lookup','queue','record','recordUpdate','catalog','catalogSave','members','memberSave','ownerContext','ownerProofStatus','ownerAssistedActivate','ownerRevoke'].includes(operation))throw fail(400,'Solicitação inválida');
    if(!['owner','ownerContext'].includes(operation)&&identity.aal!=='aal2')throw fail(403,'Acesso negado');
    let args;
-   if(['ownerProofStatus','ownerProofIssue','ownerRevoke'].includes(operation)){
-    if(!Buffer.isBuffer(proofKey)||proofKey.length!==32||proofKey.equals(lookupKey)||proofKey.equals(encryptionKey))throw fail(503,'Ativação indisponível');
-    fields(data,operation==='ownerProofIssue'?['tutorId','purpose','confirmed']:operation==='ownerRevoke'?['tutorId','reason']:['tutorId']);
+   if(['ownerProofStatus','ownerAssistedActivate','ownerRevoke'].includes(operation)){
+    if(typeof changeOwnerPassword!=='function')throw fail(503,'Ativação indisponível');
+    fields(data,operation==='ownerAssistedActivate'?['tutorId','purpose','confirmed','cpf','password','newPassword']:operation==='ownerRevoke'?['tutorId','reason']:['tutorId']);
     if(!uuid(data.tutorId))throw fail(400,'Cadastro inválido');
-    if(operation==='ownerProofIssue'){
-     if(data.confirmed!==true||!['activate','recover'].includes(data.purpose))throw fail(400,'Confirmação necessária');
-     const p=newActivation({clinicId,tutorId:data.tutorId,purpose:data.purpose,key:proofKey});
-     const result=await run(identity,operation,[clinicId,data.tutorId,data.purpose,p.digest,true]);
-     return reply(200,{data:{purpose:result.purpose,expires_at:result.expires_at,code:p.code}});
+    if(operation==='ownerAssistedActivate'){
+     let lookup;try{if(data.confirmed!==true||!['activate','recover'].includes(data.purpose)||!provisionalMatches(data.cpf,data.password))throw Error();validateOwnerPassword(data.cpf,data.newPassword);lookup=protectCpf(data.cpf,clinicId,lookupKey,encryptionKey,keyVersion).lookup}catch{throw fail(400,'Confirmação necessária')}
+     const claim=await run(identity,'ownerAssistedBegin',[clinicId,data.tutorId,lookup,data.purpose,randomBytes(32),true]);
+     if(!uuid(claim?.id)||!uuid(claim?.proof_id))throw fail(403,'Acesso negado');
+     try{await changeOwnerPassword(claim.id,data.newPassword)}catch{throw fail(503,'Ativação não confirmada')}
+     const ok=await run(identity,'ownerAssistedFinish',[clinicId,data.tutorId,lookup,data.purpose,claim.proof_id,claim.id]);
+     if(ok!==true)throw fail(409,'Ativação não confirmada');
+     return reply(200,{data:{ok:true}});
     }
     if(operation==='ownerRevoke'){if(typeof data.reason!=='string'||!data.reason.trim()||data.reason.length>240)throw fail(400,'Motivo obrigatório');args=[clinicId,data.tutorId,data.reason.trim()]}
     else args=[clinicId,data.tutorId];
