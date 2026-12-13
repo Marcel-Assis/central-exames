@@ -49,6 +49,7 @@ const queries={
  lookup:'select exames_private.gateway_lookup($1,$2) as result',
  reportPreflight:'select exames_private.gateway_report_preflight($1,$2,$3) as result',
  reportStage:'select exames_private.gateway_report_stage($1,$2,$3,$4,$5) as result',
+ reportReconcile:'select exames_private.gateway_report_reconcile($1,$2,$3) as result',
  reportFinalize:'select exames_private.gateway_report_finalize($1,$2,$3,$4,$5,$6,$7) as result',
  reportWithdraw:'select exames_private.gateway_report_withdraw($1,$2,$3,$4) as result',
  reportRead:'select exames_private.gateway_report_read($1,$2,$3,$4,$5) as result'

@@ -38,7 +38,7 @@ export function createResumableRoutes({verify,run,upload,root,key,enabled=false,
    if(!uuid(clinicId)||!uuid(examId)||!uuid(id)||!Number.isSafeInteger(version)||version<1||!Number.isSafeInteger(size)||size<8||!hex(manifest)||h.get('x-confirmed')!=='true'||reason?.length>240)throw fail(400);
    const action=new URL(req.url).pathname.split('/').at(-1);if(!['status','chunk','finish'].includes(action))throw fail(404);
    await rootCheck();if(busy.has(id))throw fail(429);busy.add(id);locked=true;await sweep();
-   const dir=join(root,id),metaPath=join(dir,'meta.enc'),receiptPath=join(dir,'done.enc');
+   const dir=join(root,id),metaPath=join(dir,'meta.enc'),receiptPath=join(dir,'done.enc'),checkpointPath=join(dir,'finalizing.enc');
    const meta={actor:identity.id,clinicId,examId,version,size,manifest,reason};
    const metaText=JSON.stringify(meta);
    let raw=await optional(metaPath);
@@ -53,6 +53,16 @@ export function createResumableRoutes({verify,run,upload,root,key,enabled=false,
      const ctx=await run(identity,'context',[clinicId]);if(!ctx?.staff?.permissions?.some(p=>['publish','correct'].includes(p)))throw fail(403);
      // A crash after writing the receipt must not retain redundant encrypted chunks.
      await clearParts(dir).catch(()=>{});
+     return response(200,{data:{complete:true,offset:size}});
+    }
+    const checkpoint=await optional(checkpointPath);
+    if(checkpoint){
+     let reportId;try{reportId=unseal(key,id+':finalizing',checkpoint).toString();if(!uuid(reportId))throw Error()}catch{throw fail(409)}
+     // Only the exact server-recorded report can prove a prior publication. Never restage on ambiguity.
+     const result=await run(identity,'reportReconcile',[clinicId,examId,reportId]);
+     if(result?.confirmed!==true)throw fail(409);
+     await atomic(receiptPath,seal(key,id+':done',Buffer.from('confirmed')));
+     await utimes(dir,new Date(),new Date());await clearParts(dir).catch(()=>{});
      return response(200,{data:{complete:true,offset:size}});
     }
    }
@@ -86,7 +96,7 @@ export function createResumableRoutes({verify,run,upload,root,key,enabled=false,
    try{for(let i=0;i<index;i++){const bytes=unseal(key,id+':'+i+':'+manifest,await readFile(join(dir,'part-'+i)));try{if(bytes.length!==Math.min(CHUNK,size-i*CHUNK)||i===0&&!/^%PDF-\d\.\d/.test(bytes.subarray(0,8).toString('ascii')))throw fail(400);manifestHash.update(sha(bytes));let pos=0;while(pos<bytes.length){const {bytesWritten}=await f.write(bytes,pos,bytes.length-pos,null);if(!bytesWritten)throw fail(503);pos+=bytesWritten}}finally{bytes.fill(0)}}await f.sync()}finally{await f.close()}
    if(manifestHash.digest('hex')!==manifest)throw fail(400);
    // Mandatory scanner, storage hash verification, and transactional version checks live here.
-   await upload({identity,clinicId,examId,version,source:assembled,confirmed:true,reason});
+   await upload({identity,clinicId,examId,version,source:assembled,confirmed:true,reason,beforeFinalize:async reportId=>{if(!uuid(reportId))throw fail(503);await atomic(checkpointPath,seal(key,id+':finalizing',Buffer.from(reportId)))}});
    await atomic(receiptPath,seal(key,id+':done',Buffer.from('confirmed')));
    await utimes(dir,new Date(),new Date());
    await clearParts(dir).catch(()=>{});
