@@ -51,20 +51,24 @@ export async function createOutbox({scope,key}){
 }
 // When a CPF has not been verified, no patient is matched by name.
 // A failed response after a write is retried with the same immutable payload/key.
-export async function syncJob(job,client,store){
+export async function syncJob(job,client,store,active=()=>true){
+ if(!active())return 'waiting';
  let j=job;
  if(j.phase==='review')return 'review';
  if(j.kind==='report'){
   let blob;try{blob=await store.readReport(j)}catch{await store.put({...j,phase:'review',reason:'PDF local indisponível ou corrompido. Preserve o original e procure a administração.'});return 'review'}
+  if(!active())return 'waiting';
   try{if(client.resumableEnabled)await client.uploadResumable(j.payload.examId,j.payload.version,blob,j.payload.reason||'',j.id);else await client.upload(j.payload.examId,j.payload.version,blob,j.payload.reason||'');await store.remove(j.id);return 'sent'}catch(e){if(temporary(e)||e?.status===401)return 'waiting';await store.put({...j,phase:'review',reason:e?.status===409?'Versão do exame mudou ou envio anterior foi confirmado. Confira o laudo vigente; não reenvie automaticamente.':'Envio recusado. Confira a publicação e preserve o PDF original.'});return 'review'}
  }
  if(j.phase==='lookup'){
   try{
    const r=await client.lookup(j.cpf);
+   if(!active())return 'waiting';
    if(r.found){await store.put({...j,phase:'review',reviewKind:'patient',reason:'CPF existente: confirme o paciente cadastrado ou a inclusão de um novo.'});return 'review'}
    j={...j,phase:'send',payload:{...j.payload,expect_new_tutor:true}};await store.put(j);
   }catch(e){if(temporary(e)||e?.status===401)return 'waiting';await store.put({...j,phase:'review',reviewKind:'lookup',reason:'Consulta não autorizada ou cadastro inválido. Confira com a administração.'});return 'review'}
  }
+ if(!active())return 'waiting';
  try{await client.register(j.cpf,j.payload,j.id);await store.remove(j.id);return 'sent'}
  catch(e){if(temporary(e)||e?.status===401)return 'waiting';await store.put({...j,phase:'review',reviewKind:'sent',reason:e?.status===409?'Conflito de cadastro ou exame. Confira antes de reenviar.':'O servidor recusou o lançamento. Confira os dados.'});return 'review'}
 }

@@ -3,4 +3,4 @@ export type Outbox={list():Promise<Job[]>;put(j:Job):Promise<void>;putReport(j:J
 export function validCpf(s:string):boolean;
 export function temporary(e:unknown):boolean;
 export function createOutbox(config:{scope:string;key:string}):Promise<Outbox>;
-export function syncJob(j:Job,client:any,store:Outbox):Promise<'review'|'sent'|'waiting'>;
+export function syncJob(j:Job,client:any,store:Outbox,active?:()=>boolean):Promise<'review'|'sent'|'waiting'>;

@@ -1,17 +1,21 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {Modal} from '../src/Modal';
 import {createOutbox,syncJob} from './offline.mjs';
 import type {Job,Outbox} from './offline.mjs';
 import type {createExamClient} from '../src/live-client.mjs';
 type Client=ReturnType<typeof createExamClient>;
 export function useOffline(config:{scope:string;key:string}|undefined,client:Client,changed:()=>void){
- const [store,setStore]=useState<Outbox|null>(null),[jobs,setJobs]=useState<Job[]>([]),[error,setError]=useState(''),[online,setOnline]=useState(navigator.onLine),[syncing,setSyncing]=useState(false);
- const active=useRef(true),running=useRef(false),callback=useRef(changed);callback.current=changed;
- const reload=async(s=store)=>{if(s&&active.current)setJobs(await s.list())};
- useEffect(()=>{active.current=true;let canceled=false;setStore(null);setJobs([]);if(config)createOutbox(config).then(s=>{if(!canceled){setStore(s);return reload(s)}}).catch(e=>{if(!canceled)setError(e.message)});return()=>{canceled=true;active.current=false}},[config?.scope,config?.key]);
- const sync=async()=>{if(!store||running.current||!active.current)return;running.current=true;setSyncing(true);try{await store.syncLock(async()=>{for(const j of (await store.list()).sort((a,b)=>Number(a.kind==='report')-Number(b.kind==='report')||a.createdAt-b.createdAt)){if(!active.current)break;const r=await syncJob(j,client,store);if(r==='waiting'&&j.kind!=='report')break;if(r==='sent'&&active.current)callback.current()}});await reload()}catch(e){if(active.current)setError(e instanceof Error?e.message:'Fila indisponível')}finally{running.current=false;if(active.current)setSyncing(false)}};
- useEffect(()=>{const on=()=>{setOnline(true);void sync()},off=()=>setOnline(false);window.addEventListener('online',on);window.addEventListener('offline',off);const timer=setInterval(()=>{if(navigator.onLine)void sync()},15000);if(store&&navigator.onLine)void sync();return()=>{window.removeEventListener('online',on);window.removeEventListener('offline',off);clearInterval(timer)}},[store,client]);
- const enqueue=async(j:Job,file?:Blob)=>{if(!store)throw Error('Fila local ainda indisponível. Não feche este formulário.');await store.lock(async()=>{if(j.kind==='report'){if(!file)throw Error('PDF ausente');if((await store.list()).some(x=>x.kind==='report'&&x.payload.examId===j.payload.examId))throw Error('Este exame já possui um PDF na fila local. Confira a pendência antes de adicionar outro.');await store.putReport(j,file)}else await store.put(j)});await reload();if(navigator.onLine)void sync()};
+ const lease=useMemo(()=>({active:true,running:false}),[config?.scope,config?.key,client]);
+ const current=useRef(lease);current.current=lease;
+ const isCurrent=()=>lease.active&&current.current===lease;
+ const [binding,setBinding]=useState<{lease:typeof lease;store:Outbox}|null>(null),[snapshot,setSnapshot]=useState<{lease:typeof lease;jobs:Job[]}|null>(null),[error,setError]=useState(''),[online,setOnline]=useState(navigator.onLine),[syncing,setSyncing]=useState(false);
+ const store=binding?.lease===lease?binding.store:null,jobs=snapshot?.lease===lease?snapshot.jobs:[];
+ const callback=useRef(changed);callback.current=changed;
+ const reload=async(s=store)=>{if(!s||!isCurrent())return;const next=await s.list();if(isCurrent())setSnapshot({lease,jobs:next})};
+ useEffect(()=>{lease.active=true;setBinding(null);setSnapshot(null);setError('');setSyncing(false);if(config)createOutbox(config).then(async s=>{if(!isCurrent())return;setBinding({lease,store:s});await reload(s)}).catch(e=>{if(isCurrent())setError(e.message)});return()=>{lease.active=false}},[lease]);
+ const sync=async()=>{if(!store||lease.running||!isCurrent())return;lease.running=true;setSyncing(true);try{await store.syncLock(async()=>{if(!isCurrent())return;for(const j of (await store.list()).sort((a,b)=>Number(a.kind==='report')-Number(b.kind==='report')||a.createdAt-b.createdAt)){if(!isCurrent())break;const r=await syncJob(j,client,store,isCurrent);if(r==='waiting'&&j.kind!=='report')break;if(r==='sent'&&isCurrent())callback.current()}});await reload()}catch(e){if(isCurrent())setError(e instanceof Error?e.message:'Fila indisponível')}finally{lease.running=false;if(isCurrent())setSyncing(false)}};
+ useEffect(()=>{const on=()=>{setOnline(true);void sync()},off=()=>setOnline(false);window.addEventListener('online',on);window.addEventListener('offline',off);const timer=setInterval(()=>{if(navigator.onLine)void sync()},15000);if(store&&navigator.onLine)void sync();return()=>{window.removeEventListener('online',on);window.removeEventListener('offline',off);clearInterval(timer)}},[store,client,lease]);
+ const enqueue=async(j:Job,file?:Blob)=>{if(!store||!isCurrent())throw Error('Fila local ainda indisponível. Não feche este formulário.');await store.lock(async()=>{if(!isCurrent())throw Error('Sessão da fila alterada.');if(j.kind==='report'){if(!file)throw Error('PDF ausente');if((await store.list()).some(x=>x.kind==='report'&&x.payload.examId===j.payload.examId))throw Error('Este exame já possui um PDF na fila local. Confira a pendência antes de adicionar outro.');if(!isCurrent())throw Error('Sessão da fila alterada.');await store.putReport(j,file)}else await store.put(j)});await reload();if(navigator.onLine&&isCurrent())void sync()};
  return {store,jobs,error,online,syncing,sync,enqueue,reload};
 }
 export function OutboxPanel({store,jobs,client,close,reload,sync}:{store:Outbox;jobs:Job[];client:Client;close:()=>void;reload:()=>Promise<void>;sync:()=>Promise<void>}){
