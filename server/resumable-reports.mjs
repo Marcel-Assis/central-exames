@@ -39,8 +39,11 @@ export function createResumableRoutes({verify,run,upload,root,key,enabled=false,
    if(raw){
     let stored;try{stored=unseal(key,id+':meta',raw).toString()}catch{throw fail(409)}
     if(stored!==metaText)throw fail(409);
+    // Clear any assembled file left by an interrupted process before returning status.
+    await rm(join(dir,'assembled.pdf'),{force:true});
     const done=await optional(receiptPath);
     if(done){
+     try{if(unseal(key,id+':done',done).toString()!=='confirmed')throw Error()}catch{throw fail(409)}
      const ctx=await run(identity,'context',[clinicId]);if(!ctx?.staff?.permissions?.some(p=>['publish','correct'].includes(p)))throw fail(403);
      return response(200,{data:{complete:true,offset:size}});
     }

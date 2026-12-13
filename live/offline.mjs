@@ -32,7 +32,7 @@ export async function decryptPdf(blob,key,id,size){
 }
 
 export function validCpf(value){if(typeof value!=='string'||!/^[\d.\-\s]+$/.test(value))return false;const n=value.replace(/\D/g,'');if(n.length!==11||/^(\d)\1+$/.test(n))return false;for(let k=9;k<11;k++){let sum=0;for(let i=0;i<k;i++)sum+=Number(n[i])*(k+1-i);const x=(sum*10)%11;if(Number(n[k])!==(x===10?0:x))return false}return true}
-export const temporary=e=>e?.name!=='AbortError'&&(e instanceof TypeError||[408,429,500,502,503,504,507].includes(e?.status));
+export const temporary=e=>e?.name!=='AbortError'&&(e instanceof TypeError||e?.name==='TimeoutError'||[408,429,500,502,503,504,507].includes(e?.status));
 export async function createOutbox({scope,key}){
  if(typeof scope!=='string'||!/^[-a-f0-9]{36}:[-a-f0-9]{36}$/.test(scope)||typeof key!=='string'||!navigator.locks||!crypto.subtle)throw Error('Fila local indisponível neste navegador');
  const raw=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0));if(raw.length!==32)throw Error('Chave inválida');
@@ -46,7 +46,8 @@ export async function createOutbox({scope,key}){
  const readReport=async j=>{const db=await openDb();let r;try{r=await new Promise((ok,fail)=>{const req=db.transaction(FILES).objectStore(FILES).get(idFor(j.id));req.onsuccess=()=>ok(req.result);req.onerror=fail})}finally{db.close()}return decryptPdf(r?.blob,secret,idFor(j.id),j.payload.bytes)};
  const remove=id=>both((jobs,files)=>{jobs.delete(idFor(id));files.delete(idFor(id))});
  const lock=fn=>navigator.locks.request(DB+':'+scope,fn);
- return {list,put,putReport,readReport,remove,lock};
+ const syncLock=fn=>navigator.locks.request(DB+':sync:'+scope,fn);
+ return {list,put,putReport,readReport,remove,lock,syncLock};
 }
 // When a CPF has not been verified, no patient is matched by name.
 // A failed response after a write is retried with the same immutable payload/key.
