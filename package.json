@@ -16,6 +16,7 @@
     "audit": "npm audit --audit-level=low",
     "demo:pack": "node scripts/pack-demo.mjs",
     "demo:build": "npm run build && npm run demo:pack",
+    "runtime:preflight": "node --env-file=.env.exames.local scripts/preflight-runtime.mjs",
     "runtime:init": "node scripts/init-runtime.mjs",
     "runtime:start": "node --env-file=.env.exames.local server/start.mjs",
     "preview:live": "vite preview --config vite.live.config.mjs"
