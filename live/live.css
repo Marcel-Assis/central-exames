@@ -4,3 +4,5 @@
 .live-advanced{grid-column:1/-1}.live-advanced summary{cursor:pointer;padding:10px 0}.live-advanced .choice-grid{margin-top:8px}
 
 .catalog-tabs{flex-wrap:wrap}.catalog-form{margin:14px 0}.catalog-tabs button[aria-pressed=true]{outline:2px solid currentColor}.catalog-form input,.catalog-form select{width:100%}.catalog-form .check input{width:auto}
+
+.owner-report-actions{flex-wrap:wrap}.owner-report-actions a{display:inline-flex;align-items:center;min-height:38px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:inherit}.owner-report-actions a:focus-visible{outline:2px solid currentColor}
