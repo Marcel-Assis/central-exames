@@ -34,3 +34,7 @@ Estabelecer canal verificado pela clínica para confirmação/acesso, correção
 - Treinamento e exercício de incidente antes da liberação.
 
 Referências oficiais consultadas em 13/12/2026: LGPD, arts. 6, 18, 46 e 48 (https://planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm); ANPD, comunicação de incidente (https://www.gov.br/anpd/pt-br/anpd/canais_atendimento/agente-de-tratamento/comunicado-de-incidente-de-seguranca-cis).
+
+
+## Lote 17C — continuidade e recuperação
+17B CI 49116323721 aprovado. Consulta real scripts/report-reconciliation.sql: zero versões, objetos, ausências de arquivos e órfãos (ambiente vazio, não demonstra integridade de documentos reais). Criado manifesto de versões já publicadas, inclusive retiradas, e verificador local npm run backup:verify com SHA-256/tamanho em streaming, caminhos UUID estritos, rejeição de symlink, permissões privadas, duplicatas e travessia; não restaura, não baixa nem exclui. Testes sintéticos adicionados, CI pendente. docs/backup-recuperacao.md separa banco, Storage, segredos e filas; RPO 24h/RTO 4h são metas propostas não aprovadas ou medidas. Exportação automatizada, autenticidade/completude do manifesto, consistência snapshot e restauração real ainda pendentes; nenhuma cópia real realizada nem custo contratado. Não usar dados clínicos até ensaio e liberação.
