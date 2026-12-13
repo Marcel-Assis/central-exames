@@ -21,8 +21,9 @@ export function createHttpBridge(handler,{origin='http://127.0.0.1:8787',maxConc
   const isUpload=path==='/api/reports/upload'||path.startsWith('/api/reports/resumable/'),isOwner=path==='/api/owner/login',isAuth=path==='/api/auth'||isOwner,isSync=path==='/api/sync/wait',time=now();times=times.filter(t=>time-t<60000);authTimes=authTimes.filter(t=>time-t<60000);
   const selectedAuth=isOwner?ownerLoginHandler:authHandler;
   if(isAuth&&(!selectedAuth||authTimes.length>=20)){json(res,selectedAuth?429:404,'Autenticação indisponível');return}
-  if(isAuth)authTimes.push(time);
   if(times.length>=requestsPerMinute||(isSync?syncs>=maxSync:active>=maxConcurrent)||isUpload&&uploads>=maxUploads){res.setHeader('Retry-After','10');json(res,429,'Serviço ocupado; tente novamente');return}
+  // Count only admitted Auth requests, not requests rejected by global capacity.
+  if(isAuth)authTimes.push(time);
   times.push(time);if(isSync)syncs++;else active++;if(isUpload)uploads++;
   const controller=new AbortController(),abort=()=>controller.abort();res.on('close',abort);req.on('aborted',abort);
   try{
