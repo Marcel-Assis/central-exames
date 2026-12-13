@@ -75,10 +75,18 @@ export function createGateway({verify,run,lookupKey,encryptionKey,keyVersion=1,p
    const token=/^Bearer ([-\w]+\.[-\w]+\.[-\w]+)$/.exec(req.headers.get('authorization')||'')?.[1];if(!token)throw fail(401,'Sessão inválida');
    const identity=await verify(token);if(!identity||!uuid(identity.id)||!uuid(identity.sessionId)||!['aal1','aal2'].includes(identity.aal))throw fail(401,'Sessão inválida');
    const body=await readBody(req);fields(body,['clinicId','operation','data']);const {clinicId,operation,data}=body;
-   if(!uuid(clinicId)||!['register','change','staff','owner','context','lookup','queue','record','recordUpdate','catalog','catalogSave','members','memberSave','ownerContext','ownerProofStatus','ownerAssistedActivate','ownerRevoke'].includes(operation))throw fail(400,'Solicitação inválida');
+   if(!uuid(clinicId)||!['register','change','staff','owner','context','lookup','queue','record','recordUpdate','catalog','catalogSave','members','memberSave','ownerContext','ownerProofStatus','ownerAssistedActivate','ownerRevoke','ownerProvisionRetry'].includes(operation))throw fail(400,'Solicitação inválida');
    if(!['owner','ownerContext'].includes(operation)&&identity.aal!=='aal2')throw fail(403,'Acesso negado');
    let args;
-   if(['ownerProofStatus','ownerAssistedActivate','ownerRevoke'].includes(operation)){
+   if(['ownerProofStatus','ownerAssistedActivate','ownerRevoke','ownerProvisionRetry'].includes(operation)){
+    if(operation==='ownerProvisionRetry'){
+     if(typeof provisionOwner!=='function')throw fail(503,'Criação de conta indisponível');
+     fields(data,['tutorId']);if(!uuid(data.tutorId))throw fail(400,'Cadastro inválido');
+     // Explicitly authorize management before invoking external provider.
+     await run(identity,'ownerProofStatus',[clinicId,data.tutorId]);
+     const state=await provisionOwner(identity,clinicId,data.tutorId);
+     return reply(200,{data:{state:['linked','existing','queued','attention'].includes(state)?state:'queued'}});
+    }
     if(typeof changeOwnerPassword!=='function')throw fail(503,'Ativação indisponível');
     fields(data,operation==='ownerAssistedActivate'?['tutorId','purpose','confirmed','cpf','password','newPassword']:operation==='ownerRevoke'?['tutorId','reason']:['tutorId']);
     if(!uuid(data.tutorId))throw fail(400,'Cadastro inválido');

@@ -61,10 +61,10 @@ export async function syncJob(job,client,store){
  if(j.phase==='lookup'){
   try{
    const r=await client.lookup(j.cpf);
-   if(r.found){await store.put({...j,phase:'review',reason:'CPF existente: confirme o paciente cadastrado ou a inclusão de um novo.'});return 'review'}
+   if(r.found){await store.put({...j,phase:'review',reviewKind:'patient',reason:'CPF existente: confirme o paciente cadastrado ou a inclusão de um novo.'});return 'review'}
    j={...j,phase:'send',payload:{...j.payload,expect_new_tutor:true}};await store.put(j);
-  }catch(e){if(temporary(e)||e?.status===401)return 'waiting';await store.put({...j,phase:'review',reason:'Consulta não autorizada ou cadastro inválido. Confira com a administração.'});return 'review'}
+  }catch(e){if(temporary(e)||e?.status===401)return 'waiting';await store.put({...j,phase:'review',reviewKind:'lookup',reason:'Consulta não autorizada ou cadastro inválido. Confira com a administração.'});return 'review'}
  }
  try{await client.register(j.cpf,j.payload,j.id);await store.remove(j.id);return 'sent'}
- catch(e){if(temporary(e)||e?.status===401)return 'waiting';await store.put({...j,phase:'review',reason:e?.status===409?'Conflito de cadastro ou exame. Confira antes de reenviar.':'O servidor recusou o lançamento. Confira os dados.'});return 'review'}
+ catch(e){if(temporary(e)||e?.status===401)return 'waiting';await store.put({...j,phase:'review',reviewKind:'sent',reason:e?.status===409?'Conflito de cadastro ou exame. Confira antes de reenviar.':'O servidor recusou o lançamento. Confira os dados.'});return 'review'}
 }
