@@ -8,7 +8,9 @@ export function createRuntime({env,pool,scan,fetcher=fetch}){
  if(env.EXAMES_LIVE_ENABLED!=='true'||typeof pool?.connect!=='function'||typeof scan!=='function')throw Error('Ambiente não habilitado');
  const lookupKey=key(env.EXAMES_CPF_LOOKUP_KEY),encryptionKey=key(env.EXAMES_CPF_ENCRYPTION_KEY);
  const verify=createAuthVerifier({url:env.SUPABASE_URL,publishableKey:env.SUPABASE_PUBLISHABLE_KEY,fetcher}),run=createDbAdapter(pool);
- const api=createGateway({verify,run,lookupKey,encryptionKey});
+ const proofKey=env.EXAMES_OWNER_PROOF_HOMOLOGATION==='true'?key(env.EXAMES_OWNER_PROOF_KEY):null;
+ if(proofKey&&(proofKey.equals(lookupKey)||proofKey.equals(encryptionKey)))throw Error('Chaves devem ser independentes');
+ const api=createGateway({verify,run,lookupKey,encryptionKey,proofKey});
  const storage=createStorage({url:env.SUPABASE_URL,serviceRoleJwt:env.SUPABASE_STORAGE_SERVICE_ROLE_JWT,fetcher});
  const upload=createReportUploader({run,storage,scan,optimize:env.EXAMES_PDF_OPTIMIZE==='true'});
  const reports=createReportRoutes({verify,run,upload,storage,enabled:env.EXAMES_REPORTS_ENABLED==='true'});

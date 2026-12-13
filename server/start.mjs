@@ -21,7 +21,7 @@ async function main(){
  if(env.EXAMES_PDF_OPTIMIZE==='true')await qpdf(['--version']);
  const handler=createRuntime({env,pool,scan:createScanner()});
  const authHandler=createStaffAuth({url:env.SUPABASE_URL,publishableKey:env.SUPABASE_PUBLISHABLE_KEY,verify:createAuthVerifier({url:env.SUPABASE_URL,publishableKey:env.SUPABASE_PUBLISHABLE_KEY})});
- const staticHandler=createLiveStatic({dir:'live-dist',clinicId:env.EXAMES_CLINIC_ID,reportsEnabled:env.EXAMES_REPORTS_ENABLED==='true',ownerEnabled:env.EXAMES_OWNER_HOMOLOGATION==='true'});
+ const staticHandler=createLiveStatic({dir:'live-dist',clinicId:env.EXAMES_CLINIC_ID,reportsEnabled:env.EXAMES_REPORTS_ENABLED==='true',ownerEnabled:env.EXAMES_OWNER_HOMOLOGATION==='true',ownerProofEnabled:env.EXAMES_OWNER_PROOF_HOMOLOGATION==='true'});
  server=createHttpBridge(handler,{origin:env.EXAMES_ORIGIN||'http://127.0.0.1:'+port,authHandler,staticHandler});
  await new Promise((ok,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',ok)});
  console.log('Central de Exames — homologação local: http://127.0.0.1:'+port);

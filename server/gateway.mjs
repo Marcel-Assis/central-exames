@@ -1,5 +1,6 @@
 // Server-only HTTP handler, adapter-injected. No server is deployed by this module.
 import {protectCpf} from './cpf.mjs';
+import {newActivation} from './owner-first-access.mjs';
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const reply=(status,data)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
@@ -31,6 +32,10 @@ const queries={
  owner:'select exames_private.gateway_owner_list($1,$2,$3,$4) as result',
  members:'select exames_private.gateway_members($1) as result',
  memberSave:'select exames_private.gateway_member_save($1,$2,$3::jsonb) as result',
+ ownerProofStatus:'select exames_private.gateway_owner_proof_status($1,$2) as result',
+ ownerProofIssue:'select exames_private.gateway_owner_proof_issue($1,$2,$3,$4,$5) as result',
+ ownerRevoke:'select exames_private.gateway_owner_revoke($1,$2,$3) as result',
+ ownerProofClaim:'select exames_private.gateway_owner_proof_claim($1,$2,$3,$4) as result',
  ownerContext:'select exames_private.gateway_owner_context($1) as result',
  catalog:'select exames_private.gateway_catalog($1) as result',
  catalogSave:'select exames_private.gateway_catalog_save($1,$2,$3::jsonb) as result',
@@ -58,7 +63,7 @@ export function createDbAdapter(pool){
  };
 }
 const stages=['requested','waiting','processing','review','published','cancelled'];
-export function createGateway({verify,run,lookupKey,encryptionKey,keyVersion=1}){
+export function createGateway({verify,run,lookupKey,encryptionKey,keyVersion=1,proofKey=null}){
  if(typeof verify!=='function'||typeof run!=='function'||!Buffer.isBuffer(lookupKey)||lookupKey.length!==32||!Buffer.isBuffer(encryptionKey)||encryptionKey.length!==32||lookupKey.equals(encryptionKey)||!Number.isSafeInteger(keyVersion)||keyVersion<1)throw Error('Configuração incompleta');
  return async req=>{
   try{
@@ -67,10 +72,23 @@ export function createGateway({verify,run,lookupKey,encryptionKey,keyVersion=1})
    const token=/^Bearer ([-\w]+\.[-\w]+\.[-\w]+)$/.exec(req.headers.get('authorization')||'')?.[1];if(!token)throw fail(401,'Sessão inválida');
    const identity=await verify(token);if(!identity||!uuid(identity.id)||!uuid(identity.sessionId)||!['aal1','aal2'].includes(identity.aal))throw fail(401,'Sessão inválida');
    const body=await readBody(req);fields(body,['clinicId','operation','data']);const {clinicId,operation,data}=body;
-   if(!uuid(clinicId)||!['register','change','staff','owner','context','lookup','queue','record','recordUpdate','catalog','catalogSave','members','memberSave','ownerContext'].includes(operation))throw fail(400,'Solicitação inválida');
+   if(!uuid(clinicId)||!['register','change','staff','owner','context','lookup','queue','record','recordUpdate','catalog','catalogSave','members','memberSave','ownerContext','ownerProofStatus','ownerProofIssue','ownerRevoke'].includes(operation))throw fail(400,'Solicitação inválida');
    if(!['owner','ownerContext'].includes(operation)&&identity.aal!=='aal2')throw fail(403,'Acesso negado');
    let args;
-   if(operation==='members'||operation==='ownerContext'){fields(data,[]);args=[clinicId]}
+   if(['ownerProofStatus','ownerProofIssue','ownerRevoke'].includes(operation)){
+    if(!Buffer.isBuffer(proofKey)||proofKey.length!==32||proofKey.equals(lookupKey)||proofKey.equals(encryptionKey))throw fail(503,'Ativação indisponível');
+    fields(data,operation==='ownerProofIssue'?['tutorId','purpose','confirmed']:operation==='ownerRevoke'?['tutorId','reason']:['tutorId']);
+    if(!uuid(data.tutorId))throw fail(400,'Cadastro inválido');
+    if(operation==='ownerProofIssue'){
+     if(data.confirmed!==true||!['activate','recover'].includes(data.purpose))throw fail(400,'Confirmação necessária');
+     const p=newActivation({clinicId,tutorId:data.tutorId,purpose:data.purpose,key:proofKey});
+     const result=await run(identity,operation,[clinicId,data.tutorId,data.purpose,p.digest,true]);
+     return reply(200,{data:{purpose:result.purpose,expires_at:result.expires_at,code:p.code}});
+    }
+    if(operation==='ownerRevoke'){if(typeof data.reason!=='string'||!data.reason.trim()||data.reason.length>240)throw fail(400,'Motivo obrigatório');args=[clinicId,data.tutorId,data.reason.trim()]}
+    else args=[clinicId,data.tutorId];
+   }
+   else if(operation==='members'||operation==='ownerContext'){fields(data,[]);args=[clinicId]}
    else if(operation==='memberSave'){fields(data,['revision','command']);fields(data.command,['id','name','role','active','permissions','professional_id']);if(!Number.isSafeInteger(data.revision)||data.revision<1||!uuid(data.command.id))throw fail(400,'Cadastro inválido');args=[clinicId,data.revision,JSON.stringify(data.command)]}
    else if(operation==='catalog'){fields(data,[]);args=[clinicId]}
    else if(operation==='catalogSave'){fields(data,['revision','command']);fields(data.command,['kind','id','name','active','days','business_days','type_id','professional_id','laboratory_id','day','description']);if(!Number.isSafeInteger(data.revision)||data.revision<1)throw fail(400,'Configuração inválida');args=[clinicId,data.revision,JSON.stringify(data.command)]}
