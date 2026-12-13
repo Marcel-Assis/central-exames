@@ -44,6 +44,7 @@ const queries={
  queue:'select exames_private.gateway_queue($1,$2,$3::jsonb,$4,$5) as result',
  record:'select exames_private.gateway_record($1,$2) as result',
  recordUpdate:'select exames_private.gateway_record_update($1,$2,$3,$4,$5::jsonb) as result',
+ syncStatus:'select exames_private.gateway_sync_status($1) as result',
  context:'select exames_private.gateway_context($1) as result',
  lookup:'select exames_private.gateway_lookup($1,$2) as result',
  reportPreflight:'select exames_private.gateway_report_preflight($1,$2,$3) as result',

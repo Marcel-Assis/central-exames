@@ -4,9 +4,10 @@ import {createStorage} from './storage.mjs';
 import {createReportUploader} from './report-upload.mjs';
 import {createPendingAccountAdmin,createOwnerProvisioner} from './owner-provision.mjs';
 import {createResumableRoutes} from './resumable-reports.mjs';
+import {createSyncRoutes} from './clinic-sync.mjs';
 import {createReportRoutes} from './report-routes.mjs';
 const key=s=>{if(typeof s!=='string'||!/^[0-9a-f]{64}$/i.test(s))throw Error('Chave de CPF ausente');return Buffer.from(s,'hex')};
-export function createRuntime({env,pool,scan,fetcher=fetch}){
+export function createRuntime({env,pool,scan,fetcher=fetch,changeBus=null}){
  if(env.EXAMES_LIVE_ENABLED!=='true'||typeof pool?.connect!=='function'||typeof scan!=='function')throw Error('Ambiente não habilitado');
  const lookupKey=key(env.EXAMES_CPF_LOOKUP_KEY),encryptionKey=key(env.EXAMES_CPF_ENCRYPTION_KEY);
  const verify=createAuthVerifier({url:env.SUPABASE_URL,publishableKey:env.SUPABASE_PUBLISHABLE_KEY,fetcher}),run=createDbAdapter(pool);
@@ -23,5 +24,6 @@ export function createRuntime({env,pool,scan,fetcher=fetch}){
  const resumeKey=resumeEnabled?key(env.EXAMES_RESUMABLE_KEY):null;
  if(resumeKey&&[lookupKey,encryptionKey,proofKey,offlineKey].filter(Boolean).some(k=>resumeKey.equals(k)))throw Error('Chaves devem ser independentes');
  const resume=createResumableRoutes({verify,run,upload,enabled:resumeEnabled,root:env.EXAMES_RESUMABLE_DIR,key:resumeKey});
- return req=>{const path=new URL(req.url).pathname;return path==='/api/exams'?api(req):path.startsWith('/api/reports/resumable/')?resume(req):path.startsWith('/api/reports/')?reports(req):Promise.resolve(new Response(null,{status:404,headers:{'Cache-Control':'no-store'}}))};
+ const sync=createSyncRoutes({verify,run,bus:changeBus,enabled:env.EXAMES_SYNC_HOMOLOGATION==='true'&&env.EXAMES_HOMOLOGATION==='true'});
+ return req=>{const path=new URL(req.url).pathname;return path==='/api/exams'?api(req):path==='/api/sync/wait'?sync(req):path.startsWith('/api/reports/resumable/')?resume(req):path.startsWith('/api/reports/')?reports(req):Promise.resolve(new Response(null,{status:404,headers:{'Cache-Control':'no-store'}}))};
 }
