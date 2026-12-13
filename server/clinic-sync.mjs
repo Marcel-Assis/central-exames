@@ -19,20 +19,28 @@ export function createChangeBus(clinicId){
 }
 // A dedicated session-mode pg Client, never a transaction pooler connection.
 // Listener loss is a degraded mode, not a reason to stop exam registration.
-export function startPgListener({makeClient,bus,retryMs=3000}){
- let stopped=false,current=null,timer;
+export function startPgListener({makeClient,bus,retryMs=3000,pingMs=15000,pingTimeoutMs=5000}){
+ if(![retryMs,pingMs,pingTimeoutMs].every(n=>Number.isSafeInteger(n)&&n>0))throw Error('Intervalo inválido');
+ let stopped=false,current=null,timer,pingTimer,deadline;
+ const clearPing=()=>{clearTimeout(pingTimer);clearTimeout(deadline);pingTimer=deadline=undefined};
  const retry=()=>{if(!stopped&&!timer)timer=setTimeout(()=>{timer=undefined;void connect()},retryMs)};
- const disconnect=c=>{if(current!==c)return;current=null;bus.setHealthy(false);void Promise.resolve().then(()=>c.end()).catch(()=>{});retry()};
+ const disconnect=c=>{if(current!==c)return;current=null;clearPing();bus.setHealthy(false);void Promise.resolve().then(()=>c.end()).catch(()=>{});retry()};
+ // An apparently connected TCP socket can stop delivering notifications.
+ const heartbeat=c=>{if(stopped||current!==c)return;pingTimer=setTimeout(async()=>{
+  if(stopped||current!==c)return;
+  deadline=setTimeout(()=>disconnect(c),pingTimeoutMs);
+  try{await c.query('SELECT 1');if(stopped||current!==c)return;clearTimeout(deadline);deadline=undefined;heartbeat(c)}catch{disconnect(c)}
+ },pingMs)};
  async function connect(){
   if(stopped||current)return;
   let c;
   try{c=makeClient();current=c;c.on('error',()=>disconnect(c));c.on('end',()=>disconnect(c));c.on('notification',n=>{if(current===c&&n.channel===channel)bus.notify(n.payload)});
    await c.connect();if(stopped||current!==c){await c.end().catch(()=>{});return}
-   await c.query('LISTEN '+channel);if(!stopped&&current===c)bus.setHealthy(true);
+   await c.query('LISTEN '+channel);if(!stopped&&current===c){bus.setHealthy(true);heartbeat(c)}
   }catch{if(c&&current===c)disconnect(c);else retry()}
  }
  void connect();
- return async()=>{stopped=true;clearTimeout(timer);timer=undefined;bus.setHealthy(false);const c=current;current=null;if(c)await c.end().catch(()=>{})};
+ return async()=>{stopped=true;clearTimeout(timer);timer=undefined;clearPing();bus.setHealthy(false);const c=current;current=null;if(c)await c.end().catch(()=>{})};
 }
 const reply=(status,data)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 export function createSyncRoutes({verify,run,bus,enabled=false}){

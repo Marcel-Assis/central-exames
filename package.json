@@ -16,6 +16,7 @@
     "audit": "npm audit --audit-level=low",
     "demo:pack": "node scripts/pack-demo.mjs",
     "demo:build": "npm run build && npm run demo:pack",
+    "runtime:sync-smoke": "node --env-file=.env.exames.local scripts/sync-smoke.mjs",
     "runtime:storage-smoke": "node --env-file=.env.exames.local scripts/storage-smoke.mjs",
     "runtime:auth-smoke": "node --env-file=.env.exames.local scripts/auth-smoke.mjs",
     "runtime:preflight": "node --env-file=.env.exames.local scripts/preflight-runtime.mjs",

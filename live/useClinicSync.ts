@@ -23,15 +23,16 @@ export function useClinicSync({client,enabled,canApply,apply,onDenied}:{client:C
     if(!r||typeof r.cursor!=='string'||typeof r.healthy!=='boolean'||typeof r.catalog!=='string'||typeof r.staff!=='string'||typeof r.day!=='string')throw Error('Resposta inválida');
     if(!previous||previous.catalog!==r.catalog||previous.staff!==r.staff){contextDirty=true;pending=true}
     if(!previous||r.cursor!==previous.cursor||r.day!==previous.day||!r.healthy||Date.now()-lastFull>=60000)pending=true;
-    previous=r;delay=1000;setStatus(r.healthy?'connected':'fallback');flush();schedule(150);
+    previous=r;delay=1000;setStatus(r.healthy?'connected':'fallback');flush();schedule(r.healthy?150:3000);
    }catch(e){
     if(stopped)return;
+    if(controller?.signal.aborted){if(!navigator.onLine)setStatus('offline');schedule(document.hidden||!navigator.onLine?5000:0);return}
     const code=(e as {status?:number}).status;
     if(code===401||code===403){stopped=true;callbacks.current.onDenied();return}
     setStatus(navigator.onLine?'fallback':'offline');schedule(delay);delay=Math.min(30000,delay*2);
    }finally{running=false}
   }
-  const wake=()=>{if(!document.hidden&&navigator.onLine){pending=true;contextDirty=true;flush();if(!running)schedule(0)}else if(!navigator.onLine)setStatus('offline')};
+  const wake=()=>{if(!document.hidden&&navigator.onLine){pending=true;contextDirty=true;flush();if(!running)schedule(0)}else{controller?.abort();if(!navigator.onLine)setStatus('offline')}};
   const applyTimer=setInterval(flush,1000);
   window.addEventListener('online',wake);window.addEventListener('offline',wake);document.addEventListener('visibilitychange',wake);
   schedule(0);
