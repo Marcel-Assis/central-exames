@@ -5,7 +5,7 @@ import {createReportUploader} from './report-upload.mjs';
 import {createPendingAccountAdmin,createOwnerProvisioner} from './owner-provision.mjs';
 import {createResumableRoutes} from './resumable-reports.mjs';
 import {createSyncRoutes} from './clinic-sync.mjs';
-import {createPasswordAdmin} from './owner-activation.mjs';
+import {createPasswordAdmin,createPasswordConfirmation} from './owner-activation.mjs';
 import {createReportRoutes} from './report-routes.mjs';
 const key=s=>{if(typeof s!=='string'||!/^[0-9a-f]{64}$/i.test(s))throw Error('Chave de CPF ausente');return Buffer.from(s,'hex')};
 export function createRuntime({env,pool,scan,fetcher=fetch,changeBus=null}){
@@ -18,7 +18,8 @@ export function createRuntime({env,pool,scan,fetcher=fetch,changeBus=null}){
  const offlineKey=env.EXAMES_OFFLINE_HOMOLOGATION==='true'?key(env.EXAMES_OFFLINE_KEY):null;
  if(offlineKey&&[lookupKey,encryptionKey,proofKey].filter(Boolean).some(k=>offlineKey.equals(k)))throw Error('Chaves devem ser independentes');
  const changeOwnerPassword=env.EXAMES_HOMOLOGATION==='true'&&env.EXAMES_OWNER_HOMOLOGATION==='true'&&env.EXAMES_OWNER_CPF_HOMOLOGATION==='true'&&env.EXAMES_OWNER_ACTIVATION_HOMOLOGATION==='true'?createPasswordAdmin({url:env.SUPABASE_URL,adminJwt:env.SUPABASE_AUTH_ADMIN_JWT,fetcher}):null;
- const api=createGateway({verify,run,lookupKey,encryptionKey,proofKey,changeOwnerPassword,provisionOwner,offlineKey});
+ const confirmOwnerPassword=changeOwnerPassword?createPasswordConfirmation({url:env.SUPABASE_URL,publishableKey:env.SUPABASE_PUBLISHABLE_KEY,verify,fetcher}):null;
+ const api=createGateway({verify,run,lookupKey,encryptionKey,proofKey,changeOwnerPassword,confirmOwnerPassword,provisionOwner,offlineKey});
  const reportsEnabled=env.EXAMES_REPORTS_ENABLED==='true';
  if(reportsEnabled&&!env.EXAMES_PDF_TEMP_DIR)throw Error('Diretório temporário de laudos obrigatório');
  const storage=reportsEnabled?createStorage({url:env.SUPABASE_URL,serviceRoleJwt:env.SUPABASE_STORAGE_SERVICE_ROLE_JWT,fetcher}):null;

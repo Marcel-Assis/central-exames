@@ -35,6 +35,7 @@ const queries={
  memberSave:'select exames_private.gateway_member_save($1,$2,$3::jsonb) as result',
  ownerProofStatus:'select exames_private.gateway_owner_proof_status($1,$2) as result',
  ownerAssistedBegin:'select exames_private.gateway_owner_assisted_begin($1,$2,$3,$4,$5,$6) as result',
+ ownerAssistedReconcile:'select exames_private.gateway_owner_assisted_reconcile($1,$2,$3,$4,$5) as result',
  ownerAssistedFinish:'select exames_private.gateway_owner_assisted_finish($1,$2,$3,$4,$5,$6) as result',
  ownerRevoke:'select exames_private.gateway_owner_revoke($1,$2,$3) as result',
  ownerProvisionClaim:'select exames_private.gateway_owner_provision_claim($1,$2) as result',
@@ -67,7 +68,7 @@ export function createDbAdapter(pool){
  };
 }
 const stages=['requested','waiting','processing','review','published','cancelled'];
-export function createGateway({verify,run,lookupKey,encryptionKey,keyVersion=1,proofKey=null,changeOwnerPassword=null,provisionOwner=null,offlineKey=null}){
+export function createGateway({verify,run,lookupKey,encryptionKey,keyVersion=1,proofKey=null,changeOwnerPassword=null,confirmOwnerPassword=null,provisionOwner=null,offlineKey=null}){
  if(typeof verify!=='function'||typeof run!=='function'||!Buffer.isBuffer(lookupKey)||lookupKey.length!==32||!Buffer.isBuffer(encryptionKey)||encryptionKey.length!==32||lookupKey.equals(encryptionKey)||!Number.isSafeInteger(keyVersion)||keyVersion<1)throw Error('Configuração incompleta');
  return async req=>{
   try{
@@ -76,10 +77,10 @@ export function createGateway({verify,run,lookupKey,encryptionKey,keyVersion=1,p
    const token=/^Bearer ([-\w]+\.[-\w]+\.[-\w]+)$/.exec(req.headers.get('authorization')||'')?.[1];if(!token)throw fail(401,'Sessão inválida');
    const identity=await verify(token);if(!identity||!uuid(identity.id)||!uuid(identity.sessionId)||!['aal1','aal2'].includes(identity.aal))throw fail(401,'Sessão inválida');
    const body=await readBody(req);fields(body,['clinicId','operation','data']);const {clinicId,operation,data}=body;
-   if(!uuid(clinicId)||!['register','change','staff','owner','context','lookup','queue','record','recordUpdate','catalog','catalogSave','members','memberSave','ownerContext','ownerProofStatus','ownerAssistedActivate','ownerRevoke','ownerProvisionRetry'].includes(operation))throw fail(400,'Solicitação inválida');
+   if(!uuid(clinicId)||!['register','change','staff','owner','context','lookup','queue','record','recordUpdate','catalog','catalogSave','members','memberSave','ownerContext','ownerProofStatus','ownerAssistedActivate','ownerAssistedReconcile','ownerRevoke','ownerProvisionRetry'].includes(operation))throw fail(400,'Solicitação inválida');
    if(!['owner','ownerContext'].includes(operation)&&identity.aal!=='aal2')throw fail(403,'Acesso negado');
    let args;
-   if(['ownerProofStatus','ownerAssistedActivate','ownerRevoke','ownerProvisionRetry'].includes(operation)){
+   if(['ownerProofStatus','ownerAssistedActivate','ownerAssistedReconcile','ownerRevoke','ownerProvisionRetry'].includes(operation)){
     if(operation==='ownerProvisionRetry'){
      if(typeof provisionOwner!=='function')throw fail(503,'Criação de conta indisponível');
      fields(data,['tutorId']);if(!uuid(data.tutorId))throw fail(400,'Cadastro inválido');
@@ -89,13 +90,17 @@ export function createGateway({verify,run,lookupKey,encryptionKey,keyVersion=1,p
      return reply(200,{data:{state:['linked','existing','queued','attention'].includes(state)?state:'queued'}});
     }
     if(typeof changeOwnerPassword!=='function')throw fail(503,'Ativação indisponível');
-    fields(data,operation==='ownerAssistedActivate'?['tutorId','purpose','confirmed','cpf','password','newPassword']:operation==='ownerRevoke'?['tutorId','reason']:['tutorId']);
+    fields(data,['ownerAssistedActivate','ownerAssistedReconcile'].includes(operation)?['tutorId','purpose','confirmed','cpf','password','newPassword']:operation==='ownerRevoke'?['tutorId','reason']:['tutorId']);
     if(!uuid(data.tutorId))throw fail(400,'Cadastro inválido');
-    if(operation==='ownerAssistedActivate'){
+    if(['ownerAssistedActivate','ownerAssistedReconcile'].includes(operation)){
      let lookup;try{if(data.confirmed!==true||!['activate','recover'].includes(data.purpose)||!provisionalMatches(data.cpf,data.password))throw Error();validateOwnerPassword(data.cpf,data.newPassword);lookup=protectCpf(data.cpf,clinicId,lookupKey,encryptionKey,keyVersion).lookup}catch{throw fail(400,'Confirmação necessária')}
-     const claim=await run(identity,'ownerAssistedBegin',[clinicId,data.tutorId,lookup,data.purpose,randomBytes(32),true]);
+     // Keyed commitment to the exact attempted password; never persist plaintext.
+     const marker=createHmac('sha256',encryptionKey).update(JSON.stringify(['central-exames:assisted-reconcile:v1',clinicId.toLowerCase(),data.tutorId.toLowerCase(),data.purpose,data.newPassword])).digest();
+     const reconciling=operation==='ownerAssistedReconcile';
+     if(reconciling&&typeof confirmOwnerPassword!=='function')throw fail(503,'Confirmação indisponível');
+     const claim=await run(identity,reconciling?'ownerAssistedReconcile':'ownerAssistedBegin',reconciling?[clinicId,data.tutorId,lookup,data.purpose,marker]:[clinicId,data.tutorId,lookup,data.purpose,marker,true]);
      if(!uuid(claim?.id)||!uuid(claim?.proof_id))throw fail(403,'Acesso negado');
-     try{await changeOwnerPassword(claim.id,data.newPassword)}catch{throw fail(503,'Ativação não confirmada')}
+     try{if(reconciling){if(await confirmOwnerPassword(claim.id,claim.alias,data.newPassword)!==true)throw Error()}else await changeOwnerPassword(claim.id,data.newPassword)}catch{throw fail(503,'Ativação não confirmada')}
      const ok=await run(identity,'ownerAssistedFinish',[clinicId,data.tutorId,lookup,data.purpose,claim.proof_id,claim.id]);
      if(ok!==true)throw fail(409,'Ativação não confirmada');
      return reply(200,{data:{ok:true}});
