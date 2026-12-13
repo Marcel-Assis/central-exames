@@ -120,7 +120,7 @@ export function createGateway({verify,run,lookupKey,encryptionKey,keyVersion=1,p
     }else{if(data.petId!=null&&!uuid(data.petId))throw fail(400,'Filtro inválido');args=[clinicId,data.petId??null,limit,offset]}
    }
    const result=await run(identity,operation,args);
-   if(operation==='context'&&Buffer.isBuffer(offlineKey)&&offlineKey.length===32&&result?.staff?.permissions?.includes('register')){
+   if(operation==='context'&&Buffer.isBuffer(offlineKey)&&offlineKey.length===32&&result?.staff?.permissions?.some(p=>['register','publish','correct'].includes(p))){
     return reply(200,{data:{...result,offline:{scope:clinicId.toLowerCase()+':'+identity.id.toLowerCase(),key:createHmac('sha256',offlineKey).update('exames-offline:v1:'+clinicId.toLowerCase()+':'+identity.id.toLowerCase()).digest('base64url')}}});
    }
    if(operation==='register'&&uuid(result?.tutor_id)&&typeof provisionOwner==='function'){
