@@ -28,3 +28,7 @@ Referências: https://developers.cloudflare.com/hyperdrive/examples/connect-to-p
 4. Habilitar equipe e depois tutor/offline progressivamente, testar Auth, cadastro, filas, isolamento e concorrência. PDF segue bloqueado até solução de scanner real e verificação dos limites; não afirmar produção pronta. Não criar novos lotes burocráticos: resolver os bloqueios operacionais.
 
 Referências: https://developers.cloudflare.com/cf/projects/ ; https://developers.cloudflare.com/cf/projects/cloudflare-config/ ; https://developers.cloudflare.com/workers/vite-plugin/v2-beta/ ; https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-drivers-and-libraries/node-postgres/ .
+
+
+## Correção de segurança do empacotamento 19C
+Verificação geral 49196484844 aprovada. Edge build 49196484774: preparação, resolução de lockfile e npm ci aprovados; npm audit bloqueou Vite 8.0.0 (faixa afetada até 8.1.5, severidade alta, incluindo GHSA-4w7w-66w2-5vf9). Fixada versão 8.4.2 recomendada pela auditoria, somente no pacote isolado edge; mantido gate de segurança, sem --force e sem dispensar audit. Dry-run e artifact do lockfile não chegaram a executar na tentativa anterior; nova execução pendente. Sem deploy, custo, alteração de infraestrutura ou banco.
