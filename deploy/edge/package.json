@@ -1,0 +1,22 @@
+{
+  "name": "central-exames-edge-build",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "build": "cf build",
+    "dry-run": "cf deploy --dry-run --no-provision"
+  },
+  "dependencies": {
+    "pg": "8.16.3",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "cf": "1.0.0",
+    "@cloudflare/vite-plugin": "2.0.3",
+    "vite": "8.0.0"
+  }
+}

@@ -168,3 +168,6 @@ vite.config.ts.timestamp-*
 /.env.exames.local
 
 /live-dist/
+
+# Generated isolated Cloudflare build, never commit local secrets or artifacts
+/.edge-build/

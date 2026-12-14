@@ -1,0 +1,41 @@
+name: Edge build (sem deploy)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'worker/**'
+      - 'server/**'
+      - 'src/**'
+      - 'live/**'
+      - 'deploy/edge/**'
+      - 'scripts/prepare-edge.mjs'
+      - '.github/workflows/edge-build.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node scripts/prepare-edge.mjs
+      - working-directory: .edge-build
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - working-directory: .edge-build
+        run: npm ci --no-fund
+      - working-directory: .edge-build
+        run: npm audit --audit-level=high
+      - working-directory: .edge-build
+        run: npm run dry-run
+      - uses: actions/upload-artifact@v4
+        with:
+          name: edge-lockfile
+          path: .edge-build/package-lock.json
+          if-no-files-found: error
+          retention-days: 7
